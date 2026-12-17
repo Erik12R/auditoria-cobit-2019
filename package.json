@@ -8,7 +8,8 @@
     "dev": "node --watch server.js",
     "preparar-base": "node scripts/preparar-base.js",
     "usuario": "node scripts/crear-usuario.js",
-    "test": "node --test test/api.test.js"
+    "test": "node --test test/api.test.js",
+    "publicar:tailscale": "node scripts/publicar-tailscale.js"
   },
   "keywords": [
     "cobit",

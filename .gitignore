@@ -7,3 +7,6 @@ server.js.bak
 
 # Evidencias cargadas por la aplicación
 uploads/
+
+# Credenciales locales del servidor publicado por Tailscale
+.publicacion/

@@ -237,9 +237,15 @@ npm run usuario -- jperez ClaveSegura2026 "Juan Pérez" Auditor
 
 Las sesiones duran 8 horas, se guardan en la tabla `sesion` (solo el hash del token) y se eliminan al cerrar sesión. Sin sesión, la API responde `401 NO_AUTENTICADO` y las páginas redirigen al login.
 
-## GitHub Pages
+## Usar la aplicación desde GitHub Pages con Tailscale
 
-El [enlace público del proyecto](https://erik12r.github.io/auditoria-cobit-2019/) abre la interfaz para consultar un caso de demostración. Incluye el panel, el cronograma, la matriz COBIT, los hallazgos y los informes. Para publicar este acceso desde la configuración de GitHub, usa **Settings → Pages → Deploy from a branch** con **main** y **/(root)**.
+El [enlace del proyecto](https://erik12r.github.io/auditoria-cobit-2019/) lleva al inicio de sesión HTTPS de la aplicación. GitHub Pages sirve la entrada. Node.js y PostgreSQL se ejecutan en la computadora anfitriona.
+
+1. Conecta Tailscale e inicia PostgreSQL en la computadora que aloja el proyecto. Ejecuta `npm run publicar:tailscale` desde la carpeta del proyecto. Si Tailscale muestra una autorización para habilitar Funnel, complétala con tu cuenta.
+2. Cuando el comando verifique el acceso HTTPS, actualizará `publicacion.json` con el enlace. En **GitHub Desktop**, confirma el cambio y pulsa **Push origin**. En **Settings → Pages**, la fuente debe ser **main** y **/(root)**.
+3. Abre el enlace de GitHub Pages para probar el inicio de sesión. El comando crea la base independiente `auditoria_cobit_publica` y genera una contraseña para `admin` en `.publicacion/admin-password`. Para invitar a otras personas, crea cuentas de auditor en esa base.
+
+La computadora y el comando deben seguir activos mientras la aplicación esté disponible para los invitados. Con **Ctrl+C** termina el servidor y la publicación de Funnel. [Documentación de Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel)
 
 ## Publicar desde GitHub
 

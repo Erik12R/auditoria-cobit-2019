@@ -1624,25 +1624,6 @@ html[data-theme="dark"] #theme-toggle .icon-moon { display: block; }
 }
 
 /* -------------------------------- Impresión ------------------------------ */
-.vista-publica #nota-vista-publica { margin: 0 0 18px; }
-.vista-publica .sidebar-status,
-.vista-publica .conclusion-editor,
-.vista-publica .finding-actions,
-.vista-publica #btn-logout,
-.vista-publica #btn-new-audit,
-.vista-publica #btn-report-contract,
-.vista-publica #schedule-required,
-.vista-publica #schedule-next,
-.vista-publica #panel-schedule-warning,
-.vista-publica [data-action="new-audit"],
-.vista-publica [data-action="new-activity"],
-.vista-publica [data-action="new-eval"],
-.vista-publica [data-edit-activity],
-.vista-publica [data-del-activity],
-.vista-publica [data-edit-audit],
-.vista-publica [data-del-audit],
-.vista-publica [data-restore-history] { display: none; }
-
 @media print {
   @page { size: A4; margin: 16mm; }
   :root, html[data-theme="dark"] {
@@ -1653,7 +1634,7 @@ html[data-theme="dark"] #theme-toggle .icon-moon { display: block; }
   body { background: #fff; font-size: 10.5pt; }
   .sidebar, .sidebar-backdrop, .topbar, .footer, .toasts, .view-head,
   .report-actions, .conclusion-editor, .toolbar, .modal,
-  .contract-actions, #nota-vista-publica, .skip-link { display: none !important; }
+  .contract-actions, .skip-link { display: none !important; }
   .app-shell, .app-main { display: block; min-height: 0; }
   .main { max-width: none; padding: 0; }
   body:has(.contract-doc) .view:not(#view-informes) { display: none; }

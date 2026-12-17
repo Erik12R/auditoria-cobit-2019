@@ -3,10 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0; url=public/index.html?vista=publica">
   <title>Auditoría TI · COBIT 2019</title>
+  <link rel="stylesheet" href="./public/styles.css">
+  <script src="./acceso.js" defer></script>
 </head>
 <body>
-  <a href="public/index.html?vista=publica">Abrir Auditoría TI · COBIT 2019</a>
+  <main class="main">
+    <section class="card" aria-labelledby="titulo">
+      <h1 id="titulo">Auditoría TI · COBIT 2019</h1>
+      <p id="estado" role="status">Abriendo el inicio de sesión…</p>
+      <a class="btn btn-primary" id="acceso" hidden>Iniciar sesión</a>
+    </section>
+  </main>
 </body>
 </html>
