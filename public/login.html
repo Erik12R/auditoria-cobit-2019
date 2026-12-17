@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="es" data-bs-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;600;700&family=Commissioner:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <script src="tema.js"></script>
-  <link rel="stylesheet" href="styles.css?v=controles">
+  <script src="tema.js?v=bootstrap"></script>
+  <link rel="stylesheet" href="vendor/bootstrap-5.3.9/bootstrap.min.css">
+  <link rel="stylesheet" href="styles.css?v=bootstrap">
   <style>
     .login-body {
       min-height: 100vh;
@@ -24,9 +25,7 @@
       display: grid;
       grid-template-columns: 44% 1fr;
       width: min(868px, 100%);
-      border: 1px solid var(--panel-edge, var(--line));
-      background: var(--panel-fill, var(--surface));
-      border-radius: var(--radius-lg);
+      padding: 0;
       overflow: hidden;
       box-shadow: var(--shadow-lg);
     }
@@ -47,41 +46,35 @@
     .login-lead { color: var(--muted); margin: 8px 0 26px; }
     .login-card .field { margin-bottom: 18px; }
     .login-card .input, .login-submit { min-height: 42px; font-size: 14px; }
-    .password-wrap { position: relative; }
-    .password-wrap .input { padding-right: 86px; }
     .toggle-password {
-      position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
-      border: 1px solid var(--control-edge, var(--line-strong));
-      background: var(--control-fill, var(--surface-2)); color: var(--secondary);
-      font-size: 13px; font-weight: 600; padding: 6px 9px; border-radius: var(--radius);
+      --bs-btn-font-size: 13px;
+      --bs-btn-padding-x: 12px;
     }
-    .toggle-password:hover { border-color: var(--secondary); background: var(--surface-2); }
     .login-error {
-      margin: 0 0 16px; padding: 10px 12px;
-      background: var(--danger-soft); color: var(--danger);
-      border-radius: var(--radius); font-size: 13px;
+      --bs-alert-padding-x: 12px;
+      --bs-alert-padding-y: 10px;
+      font-size: 13px;
     }
     .login-submit { width: 100%; margin-top: 4px; }
     .login-foot {
       display: flex; gap: 7px; justify-content: center; align-items: center;
       margin-top: 24px; color: var(--muted); font-size: 12px;
     }
-    html[data-theme="dark"] .login-intro {
+    html[data-bs-theme="dark"] .login-intro {
       background: linear-gradient(145deg, var(--surface-3), var(--bg));
       color: var(--text);
       border-right: 1px solid var(--line);
     }
-    html[data-theme="dark"] .login-intro > span { color: var(--muted); }
-    html[data-theme="dark"] .login-intro .brand-logo {
+    html[data-bs-theme="dark"] .login-intro > span { color: var(--muted); }
+    html[data-bs-theme="dark"] .login-intro .brand-logo {
       max-width: 190px;
       max-height: 51px;
     }
-    html[data-theme="dark"] .login-art { opacity: 0.55; }
-    html[data-theme="dark"] .login-error { color: var(--on-danger-soft); }
+    html[data-bs-theme="dark"] .login-art { opacity: 0.55; }
     @media (max-width: 720px) {
       .login-card { grid-template-columns: minmax(0, 1fr); max-width: 440px; }
       .login-intro { padding: 24px; }
-      html[data-theme="dark"] .login-intro { border-right: 0; border-bottom: 1px solid var(--line); }
+      html[data-bs-theme="dark"] .login-intro { border-right: 0; border-bottom: 1px solid var(--line); }
       .login-intro .brand-logo { width: 160px; height: 44px; }
       .login-intro p { margin: 22px 0 0; font-size: 22px; }
       .login-intro > span { display: none; }
@@ -93,7 +86,7 @@
   </style>
 </head>
 <body class="login-body">
-  <main class="login-card" aria-labelledby="login-title">
+  <main class="login-card card" aria-labelledby="login-title">
     <div class="login-intro">
       <img class="brand-logo" src="logo.jpeg" alt="COBIT 2019" width="831" height="369">
       <p>Auditoría de TI</p>
@@ -129,20 +122,20 @@
       <form id="login-form" method="post" novalidate>
         <div class="field">
           <label for="login-identificador">Correo electrónico</label>
-          <input id="login-identificador" name="email" class="input" type="email"
+          <input id="login-identificador" name="email" class="input form-control" type="email"
                  autocomplete="username" maxlength="254" placeholder="correo@ejemplo.com" required autofocus>
         </div>
         <div class="field">
           <label for="login-password">Contraseña</label>
-          <div class="password-wrap">
-            <input id="login-password" name="password" class="input" type="password"
+          <div class="password-wrap input-group flex-nowrap">
+            <input id="login-password" name="password" class="input form-control" type="password"
                    autocomplete="current-password" placeholder="••••••••" required>
-            <button type="button" id="toggle-password" class="toggle-password"
+            <button type="button" id="toggle-password" class="toggle-password btn btn-outline-secondary"
                     aria-label="Mostrar contraseña">Mostrar</button>
           </div>
         </div>
 
-        <div id="login-error" class="login-error" role="alert" hidden></div>
+        <div id="login-error" class="login-error alert alert-danger" role="alert" hidden></div>
 
         <button type="submit" id="login-submit" class="btn btn-primary login-submit">Iniciar sesión</button>
       </form>

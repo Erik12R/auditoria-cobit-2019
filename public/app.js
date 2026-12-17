@@ -282,7 +282,7 @@
     const host = $('#toasts');
     if (!host) return;
     const node = document.createElement('div');
-    node.className = `toast ${type}`;
+    node.className = `toast show ${type}`;
     const glyph = { success: 'check', error: 'alert', warning: 'alert', info: 'report' }[type] || 'report';
     node.innerHTML = `${icon(glyph)}<div><strong>${esc(title)}</strong>${message ? `<p>${esc(message)}</p>` : ''}</div>`;
     host.appendChild(node);
@@ -357,7 +357,7 @@
   }
 
   function setTheme(theme) {
-    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.bsTheme = theme;
     const boton = $('#theme-toggle');
     const accion = theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
     boton.setAttribute('aria-label', accion);
@@ -760,7 +760,10 @@
     $('#plan-proximos').textContent = p.proximos || 0;
     $('#plan-completados').textContent = p.completados || 0;
     const avance = Number(p.avance_promedio || 0);
-    $('#plan-progress-bar').style.width = `${clamp(avance, 0, 100)}%`;
+    const progreso = clamp(avance, 0, 100);
+    const barra = $('#plan-progress-bar');
+    barra.style.width = `${progreso}%`;
+    barra.parentElement.setAttribute('aria-valuenow', String(progreso));
     $('#plan-progress-label').textContent = `${avance.toFixed(0)}% de avance promedio`;
   }
 
@@ -788,7 +791,7 @@
         <span>${esc(d.nombre)}</span><span class="mono">${d.count}</span>${icon('next')}
       </button>`).join('');
     $('#domain-tabs').innerHTML = [{ codigo: '', count: total }, ...domains].map((d) => `
-      <button type="button" class="domain-tab" data-domain="${esc(d.codigo)}"
+      <button type="button" class="domain-tab nav-link" data-domain="${esc(d.codigo)}"
         aria-pressed="false" title="${esc(d.nombre || 'Todos los dominios')}">${esc(d.codigo || 'Todos')} (${d.count})</button>`).join('');
   }
 
@@ -815,7 +818,11 @@
       return !query || [o.codigo, o.nombre, e?.hallazgo?.titulo, e?.hallazgo?.descripcion]
         .some((value) => value && normalizar(value).includes(query));
     });
-    $$('.domain-tab').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.domain === domain)));
+    $$('.domain-tab').forEach((btn) => {
+      const activo = btn.dataset.domain === domain;
+      btn.classList.toggle('active', activo);
+      btn.setAttribute('aria-pressed', String(activo));
+    });
     const pages = Math.ceil(rows.length / MATRIX_PAGE_SIZE);
     const selected = rows.findIndex((o) => o.codigo === state.selectedCode);
     state.matrixPage = selected >= 0 ? Math.floor(selected / MATRIX_PAGE_SIZE)
@@ -867,7 +874,7 @@
     } else if (state.audit.estado === 'Cerrada') {
       action = '<span class="muted">Auditoría cerrada · Solo lectura</span>';
     } else if (e) {
-      action = `<button type="button" class="btn-icon danger" data-del-eval="${e.id}" title="Eliminar evaluación" aria-label="Eliminar evaluación ${esc(o.codigo)}">${icon('trash')}</button>
+      action = `<button type="button" class="btn btn-outline-secondary btn-icon danger" data-del-eval="${e.id}" title="Eliminar evaluación" aria-label="Eliminar evaluación ${esc(o.codigo)}">${icon('trash')}</button>
         <button type="button" class="btn btn-primary" data-edit-eval="${e.id}">${icon('edit')}Editar evaluación</button>`;
     } else if (!cronogramaRegistrado()) {
       action = '<button type="button" class="btn btn-primary" data-view-link="cronograma">Registrar cronograma</button>';
@@ -1052,7 +1059,7 @@
               <div class="finding-block finding-plan">
                 <h4>Plan de acción</h4>
                 <p>${esc(plan?.descripcion || '—')}</p>
-                <div class="progress"><div class="progress-fill" style="width:${clamp(Number(plan?.avance || 0), 0, 100)}%"></div></div>
+                <div class="progress"><div class="progress-bar" style="width:${clamp(Number(plan?.avance || 0), 0, 100)}%"></div></div>
                 <div class="plan-line">
                   <span>${esc(plan?.responsable || '—')}</span>
                   <span class="mono">${Number(plan?.avance || 0)}% · ${fmtDate(plan?.fecha_inicio)} → ${fmtDate(plan?.fecha_cierre)}</span>
@@ -1064,8 +1071,8 @@
               </div>
             </div>
             <div class="finding-actions">
-              <button type="button" class="btn btn-ghost btn-sm" data-edit-eval="${e.id}">${icon('edit')}<span>Editar evaluación</span></button>
-              ${plan ? `<button type="button" class="btn btn-ghost btn-sm" data-plan-id="${plan.id}" data-plan-eval="${e.id}">${icon('clock')}<span>Actualizar avance</span></button>` : ''}
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-edit-eval="${e.id}">${icon('edit')}<span>Editar evaluación</span></button>
+              ${plan ? `<button type="button" class="btn btn-outline-secondary btn-sm" data-plan-id="${plan.id}" data-plan-eval="${e.id}">${icon('clock')}<span>Actualizar avance</span></button>` : ''}
               <button type="button" class="btn btn-danger btn-sm" data-del-finding="${h.id}">${icon('trash')}<span>Eliminar hallazgo (lógico)</span></button>
             </div>
           </div>
@@ -1278,8 +1285,8 @@
         </td>
         <td class="actions-col">
           <span class="row-actions">
-            <button type="button" class="icon-btn" data-edit-activity="${a.id}" title="Editar actividad" aria-label="Editar actividad">${icon('edit')}</button>
-            <button type="button" class="icon-btn danger" data-del-activity="${a.id}" title="Eliminar lógicamente la actividad" aria-label="Eliminar actividad">${icon('trash')}</button>
+            <button type="button" class="btn btn-outline-secondary icon-btn" data-edit-activity="${a.id}" title="Editar actividad" aria-label="Editar actividad">${icon('edit')}</button>
+            <button type="button" class="btn btn-outline-secondary icon-btn danger" data-del-activity="${a.id}" title="Eliminar lógicamente la actividad" aria-label="Eliminar actividad">${icon('trash')}</button>
           </span>
         </td>
       </tr>`).join('');
@@ -1312,9 +1319,9 @@
           <td class="num ${Number(a.criticos_abiertos) > 0 ? 'gap-neg' : 'gap-zero'}">${a.criticos_abiertos ?? 0}</td>
           <td class="actions-col">
             <span class="row-actions">
-              <button type="button" class="icon-btn" data-open-audit="${a.id}" title="Abrir auditoría" aria-label="Abrir auditoría">${icon('arrow')}</button>
-              <button type="button" class="icon-btn" data-edit-audit="${a.id}" title="Editar auditoría" aria-label="Editar auditoría">${icon('edit')}</button>
-              <button type="button" class="icon-btn danger" data-del-audit="${a.id}" title="Eliminar lógicamente la auditoría" aria-label="Eliminar auditoría">${icon('trash')}</button>
+              <button type="button" class="btn btn-outline-secondary icon-btn" data-open-audit="${a.id}" title="Abrir auditoría" aria-label="Abrir auditoría">${icon('arrow')}</button>
+              <button type="button" class="btn btn-outline-secondary icon-btn" data-edit-audit="${a.id}" title="Editar auditoría" aria-label="Editar auditoría">${icon('edit')}</button>
+              <button type="button" class="btn btn-outline-secondary icon-btn danger" data-del-audit="${a.id}" title="Eliminar lógicamente la auditoría" aria-label="Eliminar auditoría">${icon('trash')}</button>
             </span>
           </td>
         </tr>`;
@@ -1367,7 +1374,7 @@
         <td>${esc(r.nombre)}${r.con_hallazgo ? '<small class="muted">Incluye el hallazgo y su plan de acción</small>' : ''}</td>
         <td>${esc(r.actor_nombre)}</td>
         <td>${r.bloqueo ? `<small class="muted">${esc(r.bloqueo)}</small>` :
-          `<button type="button" class="btn btn-ghost btn-sm" data-restore-history="${r.id}" aria-label="Reactivar ${esc(r.nombre)}">${icon('restore')}Reactivar</button>`}</td>
+          `<button type="button" class="btn btn-outline-secondary btn-sm" data-restore-history="${r.id}" aria-label="Reactivar ${esc(r.nombre)}">${icon('restore')}Reactivar</button>`}</td>
       </tr>`).join('');
     labelTableCells(body);
   }
@@ -1399,7 +1406,7 @@
           <td>${esc(ev.descripcion)}</td>
           <td>${esc(ev.actor_nombre)}${ev.actor_cedula ? `<span class="obj-name">C.I. ${esc(ev.actor_cedula)}</span>` : ''}</td>
           <td class="actions-col">
-            ${puedeRestaurar ? `<span class="row-actions"><button type="button" class="icon-btn" data-restore-history="${ev.id}" title="Restaurar registro" aria-label="Restaurar registro">${icon('restore')}</button></span>` : '<span class="muted">—</span>'}
+            ${puedeRestaurar ? `<span class="row-actions"><button type="button" class="btn btn-outline-secondary icon-btn" data-restore-history="${ev.id}" title="Restaurar registro" aria-label="Restaurar registro">${icon('restore')}</button></span>` : '<span class="muted">—</span>'}
           </td>
         </tr>`;
     }).join('');
@@ -2280,7 +2287,7 @@
     const fijos = tipo.sugeridos.slice(0, tipo.fijos || 0);
     $('#a-scope-options').innerHTML = state.catalogo.map(o => `
       <label class="scope-option">
-        <input type="checkbox" value="${o.codigo}" ${codigos.includes(o.codigo) ? 'checked' : ''} ${fijos.includes(o.codigo) ? 'disabled' : ''}>
+        <input type="checkbox" class="form-check-input" value="${o.codigo}" ${codigos.includes(o.codigo) ? 'checked' : ''} ${fijos.includes(o.codigo) ? 'disabled' : ''}>
         <strong>${o.codigo}</strong><span>${esc(o.nombre)}</span>
       </label>`).join('');
     $('#a-enfoque').textContent = tipo.enfoque + (tipo.fijos && tipo.fijos < 40
@@ -2840,7 +2847,7 @@
     const themeBtn = $('#theme-toggle');
     if (themeBtn) {
       themeBtn.addEventListener('click', () => {
-        setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+        setTheme(document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark');
       });
     }
 
@@ -3102,7 +3109,7 @@
     $('#filter-domain-h')?.addEventListener('change', (e) => { state.filters.domainH = e.target.value; renderFindings(); });
     $('#search-findings')?.addEventListener('input', (e) => { state.filters.qH = e.target.value; renderFindings(); });
 
-    $$('dialog.modal').forEach((dialog) => {
+    $$('dialog.audit-dialog').forEach((dialog) => {
       dialog.addEventListener('input', ({ target }) => {
         if (target.name && target.classList.contains('is-invalid')) limpiarErrorCampo(target.name);
       });
@@ -3153,7 +3160,7 @@
   }
 
   async function boot() {
-    setTheme(document.documentElement.dataset.theme);
+    setTheme(document.documentElement.dataset.bsTheme);
     bindEvents();
 
     let auditId = null;

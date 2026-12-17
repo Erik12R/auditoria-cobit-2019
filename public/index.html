@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="es" data-bs-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;600;700&family=Commissioner:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="icon" type="image/jpeg" href="logo.jpeg">
-  <script src="tema.js"></script>
-  <link rel="stylesheet" href="styles.css?v=controles">
+  <script src="tema.js?v=bootstrap"></script>
+  <link rel="stylesheet" href="vendor/bootstrap-5.3.9/bootstrap.min.css">
+  <link rel="stylesheet" href="styles.css?v=bootstrap">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -97,7 +98,7 @@
             <span id="session-user" class="session-user" hidden>Administrador</span>
             <span id="session-role" class="sidebar-role">Sesión activa</span>
           </div>
-          <button type="button" id="btn-logout" class="btn-icon" aria-label="Cerrar sesión" title="Cerrar sesión">
+          <button type="button" id="btn-logout" class="btn-icon btn btn-outline-secondary" aria-label="Cerrar sesión" title="Cerrar sesión">
             <svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg>
           </button>
         </div>
@@ -113,7 +114,7 @@
     <div class="app-main">
       <header class="topbar">
         <div class="topbar-context">
-          <button type="button" id="btn-sidebar" class="btn-icon sidebar-toggle" aria-label="Abrir navegación" aria-controls="app-sidebar" aria-expanded="false">
+          <button type="button" id="btn-sidebar" class="btn-icon sidebar-toggle btn btn-outline-secondary" aria-label="Abrir navegación" aria-controls="app-sidebar" aria-expanded="false">
             <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
           </button>
           <div class="topbar-title">
@@ -127,19 +128,19 @@
           <div class="audit-picker">
             <span id="audit-state" class="badge" hidden>Sin auditoría</span>
             <label for="audit-select" class="sr-only">Auditoría activa</label>
-            <select id="audit-select" class="select" aria-describedby="audit-state" disabled></select>
+            <select id="audit-select" class="select form-select" aria-describedby="audit-state" disabled></select>
           </div>
           <div class="topbar-tools">
-            <button type="button" id="btn-topbar-search" class="btn-icon topbar-shortcut" aria-label="Buscar en la matriz COBIT" title="Buscar en la matriz COBIT">
+            <button type="button" id="btn-topbar-search" class="btn-icon topbar-shortcut btn btn-outline-secondary" aria-label="Buscar en la matriz COBIT" title="Buscar en la matriz COBIT">
               <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
             </button>
-            <button type="button" class="btn-icon topbar-shortcut" data-view-link="hallazgos" aria-label="Ver hallazgos" title="Ver hallazgos">
+            <button type="button" class="btn-icon topbar-shortcut btn btn-outline-secondary" data-view-link="hallazgos" aria-label="Ver hallazgos" title="Ver hallazgos">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>
               </svg>
               <span id="topbar-finding-indicator" aria-hidden="true" hidden></span>
             </button>
-            <button type="button" id="theme-toggle" class="btn-icon" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
+            <button type="button" id="theme-toggle" class="btn-icon btn btn-outline-secondary" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
               <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
               <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
             </button>
@@ -178,7 +179,7 @@
             <article class="card catalog-card">
               <header class="card-head"><h3>Dominios COBIT 2019</h3><span class="badge badge-info" id="catalog-count"></span></header>
               <div id="catalog-domains"></div>
-              <button type="button" class="btn btn-ghost" data-view-link="matriz">Explorar la matriz <svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg></button>
+              <button type="button" class="btn btn-outline-secondary" data-view-link="matriz">Explorar la matriz <svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg></button>
             </article>
           </div>
         </div>
@@ -191,7 +192,7 @@
               <p id="panel-type" class="muted"></p>
             </div>
             <div class="view-actions">
-              <button type="button" class="btn btn-ghost" data-view-link="informes">
+              <button type="button" class="btn btn-outline-secondary" data-view-link="informes">
                 <svg class="icon" aria-hidden="true"><use href="#i-report"></use></svg>Ver informes
               </button>
               <button type="button" class="btn btn-primary" id="panel-next" data-action="new-eval">
@@ -212,7 +213,7 @@
               <button type="button" class="link-btn" data-view-link="matriz"><span id="meta-objetivos"></span><svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg></button>
             </div>
           </section>
-          <div id="panel-schedule-warning" class="note note-warning" hidden>
+          <div id="panel-schedule-warning" class="note alert alert-warning" hidden>
             <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
             <span>Para evaluar objetivos, agregue una actividad al <button type="button" class="link-btn" data-view-link="cronograma">cronograma</button>.</span>
           </div>
@@ -242,58 +243,66 @@
 
           <section class="bento">
             <article class="card" aria-labelledby="domain-title">
-              <header class="card-head">
+              <header class="card-header card-head">
                 <div>
                   <h3 id="domain-title">Capacidad por dominio COBIT</h3>
                   <p class="muted">Nivel promedio y meta en una escala de 0 a 5.</p>
                 </div>
                 <span id="scope-domains" class="pill pill-slate"></span>
               </header>
-              <div id="domain-bars" class="domain-bars"></div>
+              <div class="card-body">
+                <div id="domain-bars" class="domain-bars"></div>
+              </div>
             </article>
 
             <article class="card" aria-labelledby="gaps-title">
-              <header class="card-head">
+              <header class="card-header card-head">
                 <div>
                   <h3 id="gaps-title">Brechas prioritarias</h3>
                   <p class="muted">Objetivos más alejados de su meta.</p>
                 </div>
                 <span id="gaps-count" class="badge badge-danger">0</span>
               </header>
-              <div id="priority-gaps" class="gap-list"></div>
+              <div class="card-body">
+                <div id="priority-gaps" class="gap-list"></div>
+              </div>
             </article>
           </section>
 
           <section class="bento bento-2">
             <article class="card" aria-labelledby="sev-title">
-              <header class="card-head">
+              <header class="card-header card-head">
                 <div>
                   <h3 id="sev-title">Distribución de hallazgos</h3>
                   <p class="muted">Según la severidad del riesgo.</p>
                 </div>
               </header>
-              <div class="severity-wrap">
-                <div id="severity-donut" class="donut" role="img" aria-label="Distribución de hallazgos por severidad"><span id="donut-total">0</span></div>
-                <ul id="severity-legend" class="legend"></ul>
+              <div class="card-body">
+                <div class="severity-wrap">
+                  <div id="severity-donut" class="donut" role="img" aria-label="Distribución de hallazgos por severidad"><span id="donut-total">0</span></div>
+                  <ul id="severity-legend" class="legend"></ul>
+                </div>
               </div>
             </article>
 
             <article class="card" aria-labelledby="plan-title">
-              <header class="card-head">
+              <header class="card-header card-head">
                 <div>
                   <h3 id="plan-title">Estado de planes de acción</h3>
                   <p class="muted">Avance agregado y vencimientos próximos.</p>
                 </div>
               </header>
-              <div class="plan-summary">
-                <div class="plan-progress">
-                  <div class="progress"><div id="plan-progress-bar" class="progress-fill" style="width:0%"></div></div>
-                  <span id="plan-progress-label" class="mono muted">0% de avance promedio</span>
-                </div>
-                <div class="mini-stats">
-                  <div><span id="plan-vencidos" class="mini-stat danger">0</span><small>Vencidos</small></div>
-                  <div><span id="plan-proximos" class="mini-stat warning">0</span><small>Próximos 30 días</small></div>
-                  <div><span id="plan-completados" class="mini-stat success">0</span><small>Completados</small></div>
+              <div class="card-body">
+                <div class="plan-summary">
+                  <div class="plan-progress">
+                    <div class="progress" role="progressbar" aria-label="Avance promedio de los planes" aria-valuenow="0"><div id="plan-progress-bar" class="progress-bar" style="width:0%"></div></div>
+                    <span id="plan-progress-label" class="mono muted">0% de avance promedio</span>
+                  </div>
+                  <div class="mini-stats">
+                    <div><span id="plan-vencidos" class="mini-stat danger">0</span><small>Vencidos</small></div>
+                    <div><span id="plan-proximos" class="mini-stat warning">0</span><small>Próximos 30 días</small></div>
+                    <div><span id="plan-completados" class="mini-stat success">0</span><small>Completados</small></div>
+                  </div>
                 </div>
               </div>
             </article>
@@ -305,10 +314,10 @@
       <section id="view-matriz" class="view" aria-labelledby="matriz-title" role="tabpanel" hidden>
         <h2 id="matriz-title" class="sr-only">Matriz COBIT 2019</h2>
         <div class="matrix-tools card">
-          <div id="domain-tabs" role="group" aria-label="Filtrar por dominio"></div>
-          <div class="search-wrap">
-            <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-            <input id="search-matrix" type="search" class="input" aria-label="Buscar código, objetivo o hallazgo" placeholder="Buscar código u objetivo…">
+          <div id="domain-tabs" class="nav nav-pills" role="group" aria-label="Filtrar por dominio"></div>
+          <div class="search-wrap input-group flex-nowrap">
+            <span class="input-group-text" aria-hidden="true"><svg class="icon"><use href="#i-search"></use></svg></span>
+            <input id="search-matrix" type="search" class="input form-control" aria-label="Buscar código, objetivo o hallazgo" placeholder="Buscar código u objetivo…">
           </div>
         </div>
         <div class="matrix-layout">
@@ -316,7 +325,7 @@
             <header class="matrix-heading">
               <div><h3>Objetivos</h3><span id="matrix-progress"></span></div>
               <label class="sr-only" for="filter-status">Estado de evaluación</label>
-              <select id="filter-status" class="select select-compact">
+              <select id="filter-status" class="select select-compact form-select">
                 <option value="">Todos los estados</option>
                 <option value="pendiente">Sin evaluar</option>
                 <option value="evaluado">Evaluados</option>
@@ -325,7 +334,7 @@
                 <option value="hallazgo">Con hallazgo</option>
               </select>
             </header>
-            <table class="table matrix-table">
+            <table class="table matrix-table table-striped table-hover">
               <caption class="sr-only">Seleccione un objetivo para ver su evaluación.</caption>
               <thead>
                 <tr>
@@ -340,14 +349,14 @@
             </table>
             <div id="matrix-empty" class="empty-inline" hidden>
               <p>Ningún objetivo coincide con los filtros.</p>
-              <button id="matrix-reset" type="button" class="btn btn-ghost btn-sm">Limpiar filtros</button>
+              <button id="matrix-reset" type="button" class="btn btn-outline-secondary btn-sm">Limpiar filtros</button>
             </div>
             <footer class="matrix-footer">
               <span id="matrix-count" role="status"></span>
               <div class="page-controls control-group" role="group" aria-label="Paginación de objetivos">
-                <button class="btn-icon" type="button" id="matrix-prev" aria-label="Página anterior"><svg class="icon" aria-hidden="true"><use href="#i-prev"></use></svg></button>
+                <button class="btn-icon btn btn-outline-secondary" type="button" id="matrix-prev" aria-label="Página anterior"><svg class="icon" aria-hidden="true"><use href="#i-prev"></use></svg></button>
                 <span class="mono" id="matrix-page"></span>
-                <button class="btn-icon" type="button" id="matrix-next" aria-label="Página siguiente"><svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg></button>
+                <button class="btn-icon btn btn-outline-secondary" type="button" id="matrix-next" aria-label="Página siguiente"><svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg></button>
               </div>
             </footer>
           </section>
@@ -368,7 +377,7 @@
         <div class="toolbar card">
           <div class="field field-inline">
             <label for="filter-sev">Severidad</label>
-            <select id="filter-sev" class="select">
+            <select id="filter-sev" class="select form-select">
               <option value="">Todas</option>
               <option value="Crítico">Crítica</option>
               <option value="Alto">Alta</option>
@@ -378,7 +387,7 @@
           </div>
           <div class="field field-inline">
             <label for="filter-domain-h">Dominio</label>
-            <select id="filter-domain-h" class="select">
+            <select id="filter-domain-h" class="select form-select">
               <option value="">Todos</option>
               <option value="EDM">EDM</option>
               <option value="APO">APO</option>
@@ -389,9 +398,9 @@
           </div>
           <div class="field field-inline field-search">
             <label for="search-findings">Buscar</label>
-            <div class="search-wrap">
-              <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-              <input id="search-findings" type="search" class="input" placeholder="Código, título u objetivo...">
+            <div class="search-wrap input-group flex-nowrap">
+              <span class="input-group-text" aria-hidden="true"><svg class="icon"><use href="#i-search"></use></svg></span>
+              <input id="search-findings" type="search" class="input form-control" placeholder="Código, título u objetivo...">
             </div>
           </div>
           <span id="findings-count" class="toolbar-count mono">0 hallazgos</span>
@@ -416,18 +425,18 @@
           </button>
         </header>
 
-        <div id="schedule-required" class="note note-warning" hidden>
+        <div id="schedule-required" class="note alert alert-warning" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
           <span>Agregue al menos una actividad para habilitar la evaluación de objetivos COBIT.</span>
         </div>
 
-        <div id="schedule-next" class="note note-success" hidden>
+        <div id="schedule-next" class="note alert alert-success" hidden>
           <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
           <span>Ya puede evaluar los objetivos COBIT. <button type="button" class="link-btn" data-action="new-eval">Registrar la primera evaluación</button></span>
         </div>
 
         <article class="card">
-          <header class="card-head">
+          <header class="card-header card-head">
             <div>
               <h3>Calendario de actividades</h3>
               <p class="muted">En rojo se indican los descansos por feriado. El punto azul señala una celebración. Las actividades se realizan en días hábiles.</p>
@@ -439,40 +448,44 @@
               <span><span class="phase-dot fase-seguimiento"></span>Seguimiento</span>
             </div>
           </header>
-          <div class="cal-nav" id="cal-nav" hidden>
-            <h4 id="cal-title" aria-live="polite"></h4>
-            <div class="control-group" role="group" aria-label="Navegación del calendario">
-              <button type="button" class="btn-icon" id="cal-prev" aria-label="Mes anterior"><svg class="icon" aria-hidden="true"><use href="#i-prev"></use></svg></button>
-              <button type="button" class="btn btn-ghost" id="cal-today">Hoy</button>
-              <button type="button" class="btn-icon" id="cal-next" aria-label="Mes siguiente"><svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg></button>
+          <div class="card-body">
+            <div class="cal-nav" id="cal-nav" hidden>
+              <h4 id="cal-title" aria-live="polite"></h4>
+              <div class="control-group" role="group" aria-label="Navegación del calendario">
+                <button type="button" class="btn-icon btn btn-outline-secondary" id="cal-prev" aria-label="Mes anterior"><svg class="icon" aria-hidden="true"><use href="#i-prev"></use></svg></button>
+                <button type="button" class="btn btn-outline-secondary" id="cal-today">Hoy</button>
+                <button type="button" class="btn-icon btn btn-outline-secondary" id="cal-next" aria-label="Mes siguiente"><svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg></button>
+              </div>
             </div>
+            <div id="schedule-calendar" class="calendar"></div>
+            <details class="cal-annual">
+              <summary>Consultar feriados y celebraciones de todo el año</summary>
+              <label>Año
+                <select class="select form-select" id="cal-year">
+                  <option>2025</option><option>2026</option><option>2027</option>
+                  <option>2028</option><option>2029</option><option>2030</option>
+                </select>
+              </label>
+              <span id="cal-projection" class="muted" hidden>Fechas proyectadas según las reglas habituales.</span>
+              <div id="cal-year-list" aria-live="polite"></div>
+            </details>
           </div>
-          <div id="schedule-calendar" class="calendar"></div>
-          <details class="cal-annual">
-            <summary>Consultar feriados y celebraciones de todo el año</summary>
-            <label>Año
-              <select class="select" id="cal-year">
-                <option>2025</option><option>2026</option><option>2027</option>
-                <option>2028</option><option>2029</option><option>2030</option>
-              </select>
-            </label>
-            <span id="cal-projection" class="muted" hidden>Fechas proyectadas según las reglas habituales.</span>
-            <div id="cal-year-list" aria-live="polite"></div>
-          </details>
         </article>
 
         <article class="card">
-          <header class="card-head">
+          <header class="card-header card-head">
             <div>
               <h3>Línea de tiempo</h3>
               <p class="muted">Las actividades deben estar contenidas en el periodo de la auditoría.</p>
             </div>
           </header>
-          <div id="schedule-timeline" class="timeline"></div>
+          <div class="card-body">
+            <div id="schedule-timeline" class="timeline"></div>
+          </div>
         </article>
 
         <div class="table-card card">
-          <table class="table">
+          <table class="table table-striped table-hover">
             <caption class="sr-only">Actividades del cronograma de la auditoría.</caption>
             <thead>
               <tr>
@@ -504,10 +517,10 @@
             <p class="muted">Consulte el contrato para firmarlo o genere un informe de resultados.</p>
           </div>
           <div class="view-actions">
-            <button type="button" id="btn-export-excel" class="btn btn-ghost" disabled>
+            <button type="button" id="btn-export-excel" class="btn btn-outline-secondary" disabled>
               <svg class="icon" aria-hidden="true"><use href="#i-excel"></use></svg><span>Exportar a Excel</span>
             </button>
-            <button type="button" id="btn-print" class="btn btn-ghost" disabled>
+            <button type="button" id="btn-print" class="btn btn-outline-secondary" disabled>
               <svg class="icon" aria-hidden="true"><use href="#i-print"></use></svg><span>Imprimir / PDF</span>
             </button>
           </div>
@@ -536,11 +549,11 @@
           <div class="conclusion-grid">
             <div class="field">
               <label for="audit-conclusion-ejecutiva">Conclusión ejecutiva</label>
-              <textarea id="audit-conclusion-ejecutiva" class="textarea" rows="4" maxlength="4000" placeholder="Si se deja vacío, el sistema redacta una conclusión automática a partir de los datos."></textarea>
+              <textarea id="audit-conclusion-ejecutiva" class="textarea form-control" rows="4" maxlength="4000" placeholder="Si se deja vacío, el sistema redacta una conclusión automática a partir de los datos."></textarea>
             </div>
             <div class="field">
               <label for="audit-conclusion-tecnica">Conclusión técnica</label>
-              <textarea id="audit-conclusion-tecnica" class="textarea" rows="4" maxlength="8000" placeholder="Si se deja vacío, el sistema redacta una conclusión automática a partir de los datos."></textarea>
+              <textarea id="audit-conclusion-tecnica" class="textarea form-control" rows="4" maxlength="8000" placeholder="Si se deja vacío, el sistema redacta una conclusión automática a partir de los datos."></textarea>
             </div>
           </div>
           <button type="button" id="btn-save-conclusions" class="btn btn-primary btn-sm">Guardar conclusiones</button>
@@ -564,7 +577,7 @@
         </header>
 
         <div class="table-card card">
-          <table class="table">
+          <table class="table table-striped table-hover">
             <caption class="sr-only">Auditorías registradas en la base de datos.</caption>
             <thead>
               <tr>
@@ -597,14 +610,14 @@
             <p class="muted">Consulte los cambios de cada auditoría y recupere los registros eliminados.</p>
           </div>
           <div class="view-actions">
-            <button type="button" id="btn-refresh-history" class="btn btn-ghost">
+            <button type="button" id="btn-refresh-history" class="btn btn-outline-secondary">
               <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><span>Actualizar</span>
             </button>
           </div>
         </header>
 
         <div class="table-card card">
-          <table class="table">
+          <table class="table table-striped table-hover">
             <caption class="sr-only">Bitácora de cambios registrada en el sistema.</caption>
             <thead>
               <tr>
@@ -631,7 +644,7 @@
             <h2 id="eliminados-title">Registros eliminados</h2>
             <p class="muted">Consulte los registros inactivos de todas las auditorías y reactive los que necesite.</p>
           </div>
-          <button type="button" id="btn-refresh-deleted" class="btn btn-ghost">
+          <button type="button" id="btn-refresh-deleted" class="btn btn-outline-secondary">
             <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>Actualizar
           </button>
         </header>
@@ -642,7 +655,7 @@
         <div class="toolbar card">
           <div class="field field-inline">
             <label for="deleted-type">Tipo</label>
-            <select id="deleted-type" class="select">
+            <select id="deleted-type" class="select form-select">
               <option value="">Todos</option>
               <option>Auditoría</option>
               <option value="Cronograma">Actividad</option>
@@ -652,12 +665,12 @@
           </div>
           <div class="field field-inline field-search">
             <label for="deleted-search">Buscar</label>
-            <input id="deleted-search" type="search" class="input" placeholder="Auditoría, registro o responsable">
+            <input id="deleted-search" type="search" class="input form-control" placeholder="Auditoría, registro o responsable">
           </div>
           <span id="deleted-count" class="toolbar-count mono" role="status"></span>
         </div>
         <div class="table-card card">
-          <table class="table" id="deleted-table" hidden>
+          <table class="table table-striped table-hover" id="deleted-table" hidden>
             <caption class="sr-only">Registros eliminados de todas las auditorías</caption>
             <thead>
               <tr>
@@ -687,14 +700,14 @@
   <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 
   <!-- ======================= MODAL: EVALUACIÓN ======================= -->
-  <dialog id="eval-modal" class="modal" aria-labelledby="eval-modal-title">
+  <dialog id="eval-modal" class="audit-dialog" aria-labelledby="eval-modal-title">
     <form id="eval-form" novalidate>
       <header class="modal-head">
         <div>
           <span class="eyebrow">Objetivo COBIT 2019</span>
           <h2 id="eval-modal-title">Registrar evaluación de capacidad</h2>
         </div>
-        <button type="button" class="btn-icon" data-close="eval-modal" aria-label="Cerrar">
+        <button type="button" class="btn-icon btn btn-outline-secondary" data-close="eval-modal" aria-label="Cerrar">
           <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
         </button>
       </header>
@@ -706,12 +719,12 @@
         <div class="grid grid-2">
           <div class="field">
             <label for="f-dominio">Dominio <span class="req">*</span></label>
-            <select id="f-dominio" name="dominio_codigo" class="select" required></select>
+            <select id="f-dominio" name="dominio_codigo" class="select form-select" required></select>
             <small class="field-error" data-error-for="dominio_codigo"></small>
           </div>
           <div class="field">
             <label for="f-objetivo">Objetivo de gobierno y gestión <span class="req">*</span></label>
-            <select id="f-objetivo" name="objetivo_codigo" class="select" required></select>
+            <select id="f-objetivo" name="objetivo_codigo" class="select form-select" required></select>
             <small class="field-hint" id="hint-objetivo"></small>
             <small class="field-error" data-error-for="objetivo_codigo"></small>
           </div>
@@ -721,13 +734,13 @@
           <div class="grid grid-2">
             <div class="field">
               <label for="f-nivel-actual">Nivel actual (0–5) <span class="req">*</span></label>
-              <select id="f-nivel-actual" name="nivel_actual" class="select" required></select>
+              <select id="f-nivel-actual" name="nivel_actual" class="select form-select" required></select>
               <small class="field-hint" id="hint-nivel-actual"></small>
               <small class="field-error" data-error-for="nivel_actual"></small>
             </div>
             <div class="field">
               <label for="f-nivel-objetivo">Nivel objetivo (0–5) <span class="req">*</span></label>
-              <select id="f-nivel-objetivo" name="nivel_objetivo" class="select" required></select>
+              <select id="f-nivel-objetivo" name="nivel_objetivo" class="select form-select" required></select>
               <small class="field-hint" id="hint-nivel-objetivo"></small>
               <small class="field-error" data-error-for="nivel_objetivo"></small>
             </div>
@@ -737,14 +750,14 @@
 
         <div class="field">
           <label for="f-justificacion">Justificación de la evaluación <span class="req">*</span></label>
-          <textarea id="f-justificacion" name="justificacion" class="textarea" rows="3" maxlength="2000" required placeholder="Explique el criterio aplicado y la situación observada."></textarea>
+          <textarea id="f-justificacion" name="justificacion" class="textarea form-control" rows="3" maxlength="2000" required placeholder="Explique el criterio aplicado y la situación observada."></textarea>
           <small class="field-hint">Escriba al menos 30 caracteres y 5 palabras.</small>
           <small class="field-error" data-error-for="justificacion"></small>
         </div>
 
         <div class="field">
           <label for="f-evidencia">Evidencia de auditoría <span class="req">*</span></label>
-          <textarea id="f-evidencia" name="evidencia" class="textarea" rows="3" maxlength="2000" required placeholder="Describa los registros, actas o muestras revisadas (mínimo 30 caracteres y 5 palabras)."></textarea>
+          <textarea id="f-evidencia" name="evidencia" class="textarea form-control" rows="3" maxlength="2000" required placeholder="Describa los registros, actas o muestras revisadas (mínimo 30 caracteres y 5 palabras)."></textarea>
           <small class="field-hint">La evidencia, el enlace y el archivo también respaldan el hallazgo si hay una brecha.</small>
           <small class="field-error" data-error-for="evidencia"></small>
         </div>
@@ -752,12 +765,12 @@
         <div class="evidence-attach">
           <div class="field">
             <label for="f-evidencia-enlace">Enlace de evidencia (Drive u otra URL)</label>
-            <input id="f-evidencia-enlace" name="evidencia_enlace" type="url" class="input" maxlength="500" placeholder="https://drive.google.com/...">
+            <input id="f-evidencia-enlace" name="evidencia_enlace" type="url" class="input form-control" maxlength="500" placeholder="https://drive.google.com/...">
             <small class="field-error" data-error-for="evidencia_enlace"></small>
           </div>
           <div class="field">
             <label for="f-evidencia-archivo">Archivo de evidencia (máx. 5 MB)</label>
-            <input id="f-evidencia-archivo" name="evidencia_adjunto" type="file" class="input input-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.gif,.webp,.zip,.rar,.7z">
+            <input id="f-evidencia-archivo" name="evidencia_adjunto" type="file" class="input input-file form-control" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.gif,.webp,.zip,.rar,.7z">
             <small class="field-hint" id="f-evidencia-archivo-actual"></small>
             <small class="field-error" data-error-for="evidencia_adjunto"></small>
           </div>
@@ -772,12 +785,12 @@
           <div class="grid grid-2">
             <div class="field">
               <label for="f-h-titulo">Título del hallazgo <span class="req">*</span></label>
-              <input id="f-h-titulo" name="hallazgo.titulo" class="input" maxlength="160" placeholder="Ej.: Cuentas privilegiadas sin MFA">
+              <input id="f-h-titulo" name="hallazgo.titulo" class="input form-control" maxlength="160" placeholder="Ej.: Cuentas privilegiadas sin MFA">
               <small class="field-error" data-error-for="hallazgo.titulo"></small>
             </div>
             <div class="field">
               <label for="f-h-estado">Estado del hallazgo</label>
-              <select id="f-h-estado" name="hallazgo.estado" class="select">
+              <select id="f-h-estado" name="hallazgo.estado" class="select form-select">
                 <option value="Abierto">Abierto</option>
                 <option value="En proceso">En proceso</option>
                 <option value="Cerrado">Cerrado</option>
@@ -788,14 +801,14 @@
 
           <div class="field">
             <label for="f-h-desc">Descripción del hallazgo <span class="req">*</span></label>
-            <textarea id="f-h-desc" name="hallazgo.descripcion" class="textarea" rows="3" maxlength="3000" placeholder="Condición encontrada, criterio incumplido y efecto potencial (mínimo 40 caracteres y 6 palabras)."></textarea>
+            <textarea id="f-h-desc" name="hallazgo.descripcion" class="textarea form-control" rows="3" maxlength="3000" placeholder="Condición encontrada, criterio incumplido y efecto potencial (mínimo 40 caracteres y 6 palabras)."></textarea>
             <small class="field-error" data-error-for="hallazgo.descripcion"></small>
           </div>
 
           <div class="grid grid-3">
             <div class="field">
               <label for="f-h-impacto">Impacto <span class="req">*</span></label>
-              <select id="f-h-impacto" name="hallazgo.impacto" class="select">
+              <select id="f-h-impacto" name="hallazgo.impacto" class="select form-select">
                 <option value="">Seleccione…</option>
                 <option value="Bajo">Bajo</option>
                 <option value="Medio">Medio</option>
@@ -805,7 +818,7 @@
             </div>
             <div class="field">
               <label for="f-h-probabilidad">Probabilidad <span class="req">*</span></label>
-              <select id="f-h-probabilidad" name="hallazgo.probabilidad" class="select">
+              <select id="f-h-probabilidad" name="hallazgo.probabilidad" class="select form-select">
                 <option value="">Seleccione…</option>
                 <option value="Bajo">Bajo</option>
                 <option value="Medio">Medio</option>
@@ -815,7 +828,7 @@
             </div>
             <div class="field">
               <label for="f-h-severidad">Severidad (automática)</label>
-              <input id="f-h-severidad" class="input" readonly placeholder="Según matriz">
+              <input id="f-h-severidad" class="input form-control" readonly placeholder="Según matriz">
               <small class="field-hint" id="matrix-hint">Impacto × Probabilidad define la severidad.</small>
               <small class="field-error" data-error-for="hallazgo.severidad"></small>
             </div>
@@ -823,7 +836,7 @@
 
           <div class="field">
             <label for="f-h-fecha">Fecha de detección e inicio del plan <span class="req">*</span></label>
-            <input id="f-h-fecha" name="hallazgo.fecha_deteccion" type="date" class="input">
+            <input id="f-h-fecha" name="hallazgo.fecha_deteccion" type="date" class="input form-control">
             <small class="field-hint">Día hábil entre el inicio de la auditoría y hoy.</small>
             <small class="field-error" data-error-for="hallazgo.fecha_deteccion"></small>
           </div>
@@ -832,18 +845,18 @@
             <h3>Recomendación</h3>
             <div class="field">
               <label for="f-r-desc">Descripción de la recomendación <span class="req">*</span></label>
-              <textarea id="f-r-desc" name="hallazgo.recomendacion.descripcion" class="textarea" rows="2" maxlength="2000" placeholder="Acción concreta para eliminar la causa del hallazgo (mínimo 40 caracteres y 6 palabras)."></textarea>
+              <textarea id="f-r-desc" name="hallazgo.recomendacion.descripcion" class="textarea form-control" rows="2" maxlength="2000" placeholder="Acción concreta para eliminar la causa del hallazgo (mínimo 40 caracteres y 6 palabras)."></textarea>
               <small class="field-error" data-error-for="hallazgo.recomendacion.descripcion"></small>
             </div>
             <div class="grid grid-2">
               <div class="field">
                 <label for="f-r-resp">Responsable (auditor de la sesión)</label>
-                <input id="f-r-resp" class="input" readonly>
+                <input id="f-r-resp" class="input form-control" readonly>
                 <small class="field-hint">Se completa automáticamente con el auditor que registra la auditoría.</small>
               </div>
               <div class="field">
                 <label for="f-r-fecha">Fecha de compromiso <span class="req">*</span></label>
-                <input id="f-r-fecha" name="hallazgo.recomendacion.fecha_compromiso" type="date" class="input">
+                <input id="f-r-fecha" name="hallazgo.recomendacion.fecha_compromiso" type="date" class="input form-control">
                 <small class="field-hint">No anterior a hoy ni al inicio de la auditoría.</small>
                 <small class="field-error" data-error-for="hallazgo.recomendacion.fecha_compromiso"></small>
               </div>
@@ -854,17 +867,17 @@
             <h3>Plan de acción</h3>
             <div class="field">
               <label for="f-p-desc">Descripción del plan <span class="req">*</span></label>
-              <textarea id="f-p-desc" name="hallazgo.plan.descripcion" class="textarea" rows="2" maxlength="2000" placeholder="Actividades, recursos y entregables para cerrar la brecha (mínimo 40 caracteres y 6 palabras)."></textarea>
+              <textarea id="f-p-desc" name="hallazgo.plan.descripcion" class="textarea form-control" rows="2" maxlength="2000" placeholder="Actividades, recursos y entregables para cerrar la brecha (mínimo 40 caracteres y 6 palabras)."></textarea>
               <small class="field-error" data-error-for="hallazgo.plan.descripcion"></small>
             </div>
             <div class="grid grid-3">
               <div class="field">
                 <label for="f-p-resp">Responsable del plan</label>
-                <input id="f-p-resp" class="input" readonly>
+                <input id="f-p-resp" class="input form-control" readonly>
               </div>
               <div class="field">
                 <label for="f-p-estado">Estado del plan</label>
-                <select id="f-p-estado" name="hallazgo.plan.estado" class="select">
+                <select id="f-p-estado" name="hallazgo.plan.estado" class="select form-select">
                   <option value="Pendiente">Pendiente (0 %)</option>
                   <option value="En curso">En curso</option>
                   <option value="Completado">Completado (100 %)</option>
@@ -873,14 +886,14 @@
               </div>
               <div class="field">
                 <label for="f-p-avance">Avance (%)</label>
-                <select id="f-p-avance" name="hallazgo.plan.avance" class="select"></select>
+                <select id="f-p-avance" name="hallazgo.plan.avance" class="select form-select"></select>
                 <small class="field-hint">El porcentaje se deriva del estado del plan.</small>
                 <small class="field-error" data-error-for="hallazgo.plan.avance"></small>
               </div>
             </div>
             <div class="field">
               <label for="f-p-cierre">Fecha de cierre <span class="req">*</span></label>
-              <input id="f-p-cierre" name="hallazgo.plan.fecha_cierre" type="date" class="input">
+              <input id="f-p-cierre" name="hallazgo.plan.fecha_cierre" type="date" class="input form-control">
               <small class="field-hint">No anterior a hoy, al inicio de la auditoría ni a la fecha de detección.</small>
               <small class="field-error" data-error-for="hallazgo.plan.fecha_cierre"></small>
             </div>
@@ -889,29 +902,29 @@
       </div>
       <footer class="modal-foot">
         <div class="autofill">
-          <button type="button" id="btn-fill-eval" class="btn btn-ghost" title="Completar el formulario con información simulada">
+          <button type="button" id="btn-fill-eval" class="btn btn-outline-secondary" title="Completar el formulario con información simulada">
             <svg class="icon" aria-hidden="true"><use href="#i-fill"></use></svg>Autocompletar
           </button>
           <small role="status"></small>
         </div>
-        <button type="button" class="btn btn-ghost" data-close="eval-modal">Cancelar</button>
+        <button type="button" class="btn btn-outline-secondary" data-close="eval-modal">Cancelar</button>
         <button type="submit" id="btn-save-eval" class="btn btn-primary">
           <span class="btn-label">Guardar evaluación</span>
-          <span class="spinner" aria-hidden="true"></span>
+          <span class="spinner spinner-border spinner-border-sm" aria-hidden="true"></span>
         </button>
       </footer>
     </form>
   </dialog>
 
   <!-- ======================= MODAL: AUDITORÍA ======================= -->
-  <dialog id="audit-modal" class="modal" aria-labelledby="audit-modal-title">
+  <dialog id="audit-modal" class="audit-dialog" aria-labelledby="audit-modal-title">
     <form id="audit-form" novalidate>
       <header class="modal-head">
         <div>
           <span class="eyebrow">Sesión de auditoría</span>
           <h2 id="audit-modal-title">Nueva auditoría</h2>
         </div>
-        <button type="button" class="btn-icon" data-close="audit-modal" aria-label="Cerrar">
+        <button type="button" class="btn-icon btn btn-outline-secondary" data-close="audit-modal" aria-label="Cerrar">
           <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
         </button>
       </header>
@@ -919,12 +932,12 @@
         <div class="grid audit-title-grid">
           <div class="field">
             <label for="a-nombre">Nombre de la auditoría <span class="req">*</span></label>
-            <input id="a-nombre" name="nombre" class="input" maxlength="160" placeholder="Ej.: Auditoría de gobierno y gestión de TI 2026">
+            <input id="a-nombre" name="nombre" class="input form-control" maxlength="160" placeholder="Ej.: Auditoría de gobierno y gestión de TI 2026">
             <small class="field-error" data-error-for="nombre"></small>
           </div>
           <div class="field">
             <label for="a-estado">Estado</label>
-            <select id="a-estado" name="estado" class="select">
+            <select id="a-estado" name="estado" class="select form-select">
               <option value="Planificación">Planificación</option>
               <option value="En ejecución">En ejecución</option>
               <option value="En revisión">En revisión</option>
@@ -937,7 +950,7 @@
         <section class="scope-card" aria-label="Tipo y objetivos">
           <div class="field">
             <label for="a-tipo-auditoria">Tipo de auditoría <span class="req">*</span></label>
-            <select class="select" name="tipo_auditoria" id="a-tipo-auditoria" required></select>
+            <select class="select form-select" name="tipo_auditoria" id="a-tipo-auditoria" required></select>
             <small class="field-error" data-error-for="tipo_auditoria"></small>
           </div>
           <div id="a-plazo" class="scope-time"></div>
@@ -953,28 +966,28 @@
         <div class="grid audit-title-grid">
           <div class="field">
             <label for="a-empresa">Empresa u organización auditada <span class="req">*</span></label>
-            <select id="a-empresa" name="empresa" class="select" required></select>
+            <select id="a-empresa" name="empresa" class="select form-select" required></select>
             <small id="a-empresa-anterior" class="field-hint" hidden></small>
             <small class="field-error" data-error-for="empresa"></small>
           </div>
           <div class="field">
             <label for="a-ruc">RUC de la empresa <span class="req">*</span></label>
-            <input id="a-ruc" name="empresa_ruc" class="input" inputmode="numeric" pattern="[0-9]{10}001" maxlength="13" placeholder="Según la empresa" readonly>
+            <input id="a-ruc" name="empresa_ruc" class="input form-control" inputmode="numeric" pattern="[0-9]{10}001" maxlength="13" placeholder="Según la empresa" readonly>
             <small class="field-error" data-error-for="empresa_ruc"></small>
           </div>
         </div>
         <div class="grid grid-3">
           <div class="field">
             <label for="a-tipo">Tipo de empresa</label>
-            <input id="a-tipo" class="input" readonly placeholder="Según la empresa">
+            <input id="a-tipo" class="input form-control" readonly placeholder="Según la empresa">
           </div>
           <div class="field">
             <label for="a-sector">Sector</label>
-            <input id="a-sector" class="input" readonly placeholder="Según la empresa seleccionada">
+            <input id="a-sector" class="input form-control" readonly placeholder="Según la empresa seleccionada">
           </div>
           <div class="field">
             <label for="a-area">Área auditada <span class="req">*</span></label>
-            <input id="a-area" name="area_auditada" class="input" maxlength="160" placeholder="Dirección de Tecnología">
+            <input id="a-area" name="area_auditada" class="input form-control" maxlength="160" placeholder="Dirección de Tecnología">
             <small class="field-error" data-error-for="area_auditada"></small>
           </div>
         </div>
@@ -984,18 +997,18 @@
           <div class="grid grid-3">
             <div class="field">
               <label for="a-cedula">Cédula <span class="req">*</span></label>
-              <input id="a-cedula" name="auditor_cedula" class="input" pattern="[0-9]{10}" inputmode="numeric" aria-describedby="a-cedula-resultado">
+              <input id="a-cedula" name="auditor_cedula" class="input form-control" pattern="[0-9]{10}" inputmode="numeric" aria-describedby="a-cedula-resultado">
               <small id="a-cedula-resultado" class="field-hint" role="status"></small>
               <small class="field-error" data-error-for="auditor_cedula"></small>
             </div>
             <div class="field">
               <label for="a-nombres">Nombres <span class="req">*</span></label>
-              <input id="a-nombres" name="auditor_nombres" class="input" maxlength="80" placeholder="María Fernanda">
+              <input id="a-nombres" name="auditor_nombres" class="input form-control" maxlength="80" placeholder="María Fernanda">
               <small class="field-error" data-error-for="auditor_nombres"></small>
             </div>
             <div class="field">
               <label for="a-apellidos">Apellidos <span class="req">*</span></label>
-              <input id="a-apellidos" name="auditor_apellidos" class="input" maxlength="80" placeholder="Pérez Sánchez">
+              <input id="a-apellidos" name="auditor_apellidos" class="input form-control" maxlength="80" placeholder="Pérez Sánchez">
               <small class="field-error" data-error-for="auditor_apellidos"></small>
             </div>
           </div>
@@ -1004,20 +1017,20 @@
         <div class="grid grid-2">
           <div class="field">
             <label for="a-inicio">Fecha de inicio <span class="req">*</span></label>
-            <input id="a-inicio" name="fecha_inicio" type="date" class="input">
+            <input id="a-inicio" name="fecha_inicio" type="date" class="input form-control">
             <small class="field-hint" id="a-inicio-hint">Elija un día hábil desde hoy hasta dentro de 3 meses.</small>
             <small class="field-error" data-error-for="fecha_inicio"></small>
           </div>
           <div class="field">
             <label for="a-fin">Fecha de fin <span class="req">*</span></label>
-            <input id="a-fin" name="fecha_fin" type="date" class="input">
+            <input id="a-fin" name="fecha_fin" type="date" class="input form-control">
             <small class="field-hint" id="a-fin-hint"></small>
             <small class="field-error" data-error-for="fecha_fin"></small>
           </div>
         </div>
         <div class="field">
           <label for="a-alcance">Alcance <span class="req">*</span></label>
-          <textarea id="a-alcance" name="alcance" class="textarea" rows="3" maxlength="2000" placeholder="Procesos, sistemas, sedes y periodo cubiertos por la auditoría (mínimo 30 caracteres y 5 palabras)."></textarea>
+          <textarea id="a-alcance" name="alcance" class="textarea form-control" rows="3" maxlength="2000" placeholder="Procesos, sistemas, sedes y periodo cubiertos por la auditoría (mínimo 30 caracteres y 5 palabras)."></textarea>
           <small class="field-error" data-error-for="alcance"></small>
         </div>
         <section class="contract-box" aria-label="Contrato de auditoría">
@@ -1027,38 +1040,38 @@
           </details>
           <p id="a-accepted" class="field-hint" hidden></p>
           <label class="consent" id="a-consent">
-            <input id="a-acepta" type="checkbox" name="acepta_datos" required>
+            <input id="a-acepta" class="form-check-input" type="checkbox" name="acepta_datos" required>
             <span>He leído el contrato y tengo autorización para aceptar el tratamiento de datos personales y evidencias con los fines de esta auditoría.</span>
           </label>
           <small class="field-error" data-error-for="acepta_datos"></small>
         </section>
-        <p class="note">El primer paso después de crear la auditoría es registrar su cronograma. No se puede cerrar una auditoría con planes de acción pendientes ni sin objetivos evaluados.</p>
+        <p class="note alert alert-primary">El primer paso después de crear la auditoría es registrar su cronograma. No se puede cerrar una auditoría con planes de acción pendientes ni sin objetivos evaluados.</p>
       </div>
       <footer class="modal-foot">
         <div class="autofill">
-          <button type="button" id="btn-fill-audit" class="btn btn-ghost" title="Completar el formulario con información simulada">
+          <button type="button" id="btn-fill-audit" class="btn btn-outline-secondary" title="Completar el formulario con información simulada">
             <svg class="icon" aria-hidden="true"><use href="#i-fill"></use></svg>Autocompletar
           </button>
           <small role="status"></small>
         </div>
-        <button type="button" class="btn btn-ghost" data-close="audit-modal">Cancelar</button>
+        <button type="button" class="btn btn-outline-secondary" data-close="audit-modal">Cancelar</button>
         <button type="submit" id="btn-save-audit" class="btn btn-primary">
           <span class="btn-label">Guardar auditoría</span>
-          <span class="spinner" aria-hidden="true"></span>
+          <span class="spinner spinner-border spinner-border-sm" aria-hidden="true"></span>
         </button>
       </footer>
     </form>
   </dialog>
 
   <!-- ======================= MODAL: ACTIVIDAD ======================= -->
-  <dialog id="activity-modal" class="modal" aria-labelledby="activity-modal-title">
+  <dialog id="activity-modal" class="audit-dialog" aria-labelledby="activity-modal-title">
     <form id="activity-form" novalidate>
       <header class="modal-head">
         <div>
           <span class="eyebrow">Cronograma · primer paso</span>
           <h2 id="activity-modal-title">Nueva actividad</h2>
         </div>
-        <button type="button" class="btn-icon" data-close="activity-modal" aria-label="Cerrar">
+        <button type="button" class="btn-icon btn btn-outline-secondary" data-close="activity-modal" aria-label="Cerrar">
           <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
         </button>
       </header>
@@ -1072,18 +1085,18 @@
           <div class="grid grid-3">
             <div class="field">
               <label for="c-cedula">Cédula <span class="req">*</span></label>
-              <input id="c-cedula" name="auditor_cedula" class="input" pattern="[0-9]{10}" inputmode="numeric" aria-describedby="c-cedula-resultado">
+              <input id="c-cedula" name="auditor_cedula" class="input form-control" pattern="[0-9]{10}" inputmode="numeric" aria-describedby="c-cedula-resultado">
               <small id="c-cedula-resultado" class="field-hint" role="status"></small>
               <small class="field-error" data-error-for="auditor_cedula"></small>
             </div>
             <div class="field">
               <label for="c-nombres">Nombres <span class="req">*</span></label>
-              <input id="c-nombres" name="auditor_nombres" class="input" maxlength="80">
+              <input id="c-nombres" name="auditor_nombres" class="input form-control" maxlength="80">
               <small class="field-error" data-error-for="auditor_nombres"></small>
             </div>
             <div class="field">
               <label for="c-apellidos">Apellidos <span class="req">*</span></label>
-              <input id="c-apellidos" name="auditor_apellidos" class="input" maxlength="80">
+              <input id="c-apellidos" name="auditor_apellidos" class="input form-control" maxlength="80">
               <small class="field-error" data-error-for="auditor_apellidos"></small>
             </div>
           </div>
@@ -1092,7 +1105,7 @@
           <details><summary>Revisar contrato con el nuevo auditor</summary>
             <div class="contract-text" id="c-contract-text"></div>
           </details>
-          <label class="consent"><input id="c-acepta" type="checkbox" name="acepta_datos">
+          <label class="consent"><input id="c-acepta" class="form-check-input" type="checkbox" name="acepta_datos">
             <span>Tengo autorización y acepto el tratamiento de datos con el nuevo auditor líder.</span>
           </label>
           <small class="field-error" data-error-for="acepta_datos"></small>
@@ -1101,7 +1114,7 @@
         <div class="grid grid-2">
           <div class="field">
             <label for="c-fase">Fase <span class="req">*</span></label>
-            <select id="c-fase" name="fase" class="select">
+            <select id="c-fase" name="fase" class="select form-select">
               <option value="Planificación">Planificación</option>
               <option value="Ejecución">Ejecución</option>
               <option value="Informe">Informe</option>
@@ -1111,30 +1124,30 @@
           </div>
           <div class="field">
             <label for="c-orden">Orden</label>
-            <input id="c-orden" name="orden" type="number" class="input" min="1" max="99" value="1">
+            <input id="c-orden" name="orden" type="number" class="input form-control" min="1" max="99" value="1">
             <small class="field-error" data-error-for="orden"></small>
           </div>
         </div>
         <div class="field">
           <label for="c-actividad">Actividad <span class="req">*</span></label>
-          <input id="c-actividad" name="actividad" class="input" maxlength="220" placeholder="Ej.: Revisión de controles de acceso">
+          <input id="c-actividad" name="actividad" class="input form-control" maxlength="220" placeholder="Ej.: Revisión de controles de acceso">
           <small class="field-error" data-error-for="actividad"></small>
         </div>
         <div class="field">
           <label for="c-responsable">Responsable</label>
-          <input id="c-responsable" class="input" readonly>
+          <input id="c-responsable" class="input form-control" readonly>
           <small class="field-hint">Se toma de los datos del auditor y se propaga al resto de procesos.</small>
         </div>
         <div class="grid grid-2">
           <div class="field">
             <label for="c-inicio">Inicio <span class="req">*</span></label>
-            <input id="c-inicio" name="fecha_inicio" type="date" class="input">
+            <input id="c-inicio" name="fecha_inicio" type="date" class="input form-control">
             <small class="field-hint">Elija un día hábil. Los fines de semana pasan al siguiente día hábil.</small>
             <small class="field-error" data-error-for="fecha_inicio"></small>
           </div>
           <div class="field">
             <label for="c-fin">Fin <span class="req">*</span></label>
-            <input id="c-fin" name="fecha_fin" type="date" class="input">
+            <input id="c-fin" name="fecha_fin" type="date" class="input form-control">
             <small class="field-hint">Elija un día hábil. Los fines de semana pasan al siguiente día hábil.</small>
             <small class="field-error" data-error-for="fecha_fin"></small>
           </div>
@@ -1142,7 +1155,7 @@
         <div class="grid grid-2">
           <div class="field">
             <label for="c-estado">Estado</label>
-            <select id="c-estado" name="estado" class="select">
+            <select id="c-estado" name="estado" class="select form-select">
               <option value="Pendiente">Pendiente (0 %)</option>
               <option value="En curso">En curso</option>
               <option value="Completada">Completada (100 %)</option>
@@ -1151,7 +1164,7 @@
           </div>
           <div class="field">
             <label for="c-avance">Avance (%)</label>
-            <select id="c-avance" name="avance" class="select"></select>
+            <select id="c-avance" name="avance" class="select form-select"></select>
             <small class="field-hint">El porcentaje se deriva del estado de la actividad.</small>
             <small class="field-error" data-error-for="avance"></small>
           </div>
@@ -1159,29 +1172,29 @@
       </div>
       <footer class="modal-foot">
         <div class="autofill">
-          <button type="button" id="btn-fill-activity" class="btn btn-ghost" title="Completar el formulario con información simulada">
+          <button type="button" id="btn-fill-activity" class="btn btn-outline-secondary" title="Completar el formulario con información simulada">
             <svg class="icon" aria-hidden="true"><use href="#i-fill"></use></svg>Autocompletar
           </button>
           <small role="status"></small>
         </div>
-        <button type="button" class="btn btn-ghost" data-close="activity-modal">Cancelar</button>
+        <button type="button" class="btn btn-outline-secondary" data-close="activity-modal">Cancelar</button>
         <button type="submit" id="btn-save-activity" class="btn btn-primary">
           <span class="btn-label">Guardar actividad</span>
-          <span class="spinner" aria-hidden="true"></span>
+          <span class="spinner spinner-border spinner-border-sm" aria-hidden="true"></span>
         </button>
       </footer>
     </form>
   </dialog>
 
   <!-- ======================= MODAL: PLAN ======================= -->
-  <dialog id="plan-modal" class="modal modal-xs" aria-labelledby="plan-modal-title">
+  <dialog id="plan-modal" class="audit-dialog modal-xs" aria-labelledby="plan-modal-title">
     <form id="plan-form" novalidate>
       <header class="modal-head">
         <div>
           <span class="eyebrow">Seguimiento</span>
           <h2 id="plan-modal-title">Actualizar plan de acción</h2>
         </div>
-        <button type="button" class="btn-icon" data-close="plan-modal" aria-label="Cerrar">
+        <button type="button" class="btn-icon btn btn-outline-secondary" data-close="plan-modal" aria-label="Cerrar">
           <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
         </button>
       </header>
@@ -1190,7 +1203,7 @@
         <div class="grid grid-2">
           <div class="field">
             <label for="p-estado">Estado</label>
-            <select id="p-estado" name="estado" class="select">
+            <select id="p-estado" name="estado" class="select form-select">
               <option value="Pendiente">Pendiente (0 %)</option>
               <option value="En curso">En curso</option>
               <option value="Completado">Completado (100 %)</option>
@@ -1199,17 +1212,17 @@
           </div>
           <div class="field">
             <label for="p-avance">Avance (%)</label>
-            <select id="p-avance" name="avance" class="select"></select>
+            <select id="p-avance" name="avance" class="select form-select"></select>
             <small class="field-hint">Se deriva del estado; solo "En curso" permite un valor manual.</small>
             <small class="field-error" data-error-for="avance"></small>
           </div>
         </div>
       </div>
       <footer class="modal-foot">
-        <button type="button" class="btn btn-ghost" data-close="plan-modal">Cancelar</button>
+        <button type="button" class="btn btn-outline-secondary" data-close="plan-modal">Cancelar</button>
         <button type="submit" id="btn-save-plan" class="btn btn-primary">
           <span class="btn-label">Actualizar plan</span>
-          <span class="spinner" aria-hidden="true"></span>
+          <span class="spinner spinner-border spinner-border-sm" aria-hidden="true"></span>
         </button>
       </footer>
     </form>
@@ -1221,6 +1234,6 @@
   <script src="empresas.js" defer></script>
   <script src="conexion.js?v=supabase" defer></script>
   <script src="informes-excel.js" defer></script>
-  <script src="app.js?v=controles" defer></script>
+  <script src="app.js?v=bootstrap" defer></script>
 </body>
 </html>
