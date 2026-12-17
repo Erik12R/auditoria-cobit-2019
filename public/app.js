@@ -343,7 +343,7 @@
       if (active) {
         const label = view === 'matriz' ? 'Matriz COBIT 2019' : tab.querySelector('span')?.textContent?.trim();
         const title = $('#view-title');
-        if (title && label) title.textContent = label;
+        if (title && label) title.textContent = view === 'panel' ? 'Panel de Auditoría' : label;
         document.title = label ? `${label} · Auditoría TI COBIT 2019` : 'Auditoría TI · COBIT 2019';
       }
     });
@@ -566,6 +566,7 @@
     const findings = state.evaluaciones.filter((e) => e.hallazgo).length;
     $('#nav-findings').hidden = !findings;
     $('#nav-findings').textContent = findings;
+    $('#topbar-finding-indicator').hidden = !state.evaluaciones.some((e) => e.hallazgo && e.hallazgo.estado !== 'Cerrado');
     const badge = $('#audit-state');
     badge.hidden = !state.audit;
     select.title = select.selectedOptions[0]?.textContent || '';
@@ -576,6 +577,7 @@
       badge.className = `badge ${STATE_BADGE[state.audit.estado] || 'badge'}`;
       badge.textContent = state.audit.estado;
     }
+    badge.title = badge.textContent;
 
     const printBtn = $('#btn-print');
     if (printBtn) printBtn.disabled = !state.reportType || !state.audit;
@@ -2852,6 +2854,10 @@
         if (auditSelect.value) selectAudit(Number(auditSelect.value));
       });
     }
+    $('#btn-topbar-search').addEventListener('click', () => {
+      switchView('matriz');
+      $('#search-matrix').focus();
+    });
 
     const tabs = $$('.tab');
     $('.tabs').addEventListener('keydown', (event) => {

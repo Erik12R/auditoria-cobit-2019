@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;600;700&family=Commissioner:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="icon" type="image/jpeg" href="logo.jpeg">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=barra-superior">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -107,27 +107,40 @@
 
     <div class="app-main">
       <header class="topbar">
-        <button type="button" id="btn-sidebar" class="btn-icon sidebar-toggle" aria-label="Abrir navegación" aria-controls="app-sidebar" aria-expanded="false">
-          <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
-        </button>
-
-        <div class="topbar-title">
-          <span class="breadcrumb">Gobierno y gestión de TI</span>
-          <h2 id="view-title">Panel</h2>
+        <div class="topbar-context">
+          <button type="button" id="btn-sidebar" class="btn-icon sidebar-toggle" aria-label="Abrir navegación" aria-controls="app-sidebar" aria-expanded="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+          </button>
+          <div class="topbar-title">
+            <span class="breadcrumb">Gobierno TI</span>
+            <span class="topbar-separator" aria-hidden="true">/</span>
+            <h2 id="view-title">Panel de Auditoría</h2>
+          </div>
         </div>
 
         <div class="topbar-actions">
           <div class="audit-picker">
+            <span id="audit-state" class="badge" hidden>Sin auditoría</span>
             <label for="audit-select" class="sr-only">Auditoría activa</label>
-            <select id="audit-select" class="select select-compact"></select>
-            <span id="audit-state" class="badge">Sin auditoría</span>
+            <select id="audit-select" class="select" aria-describedby="audit-state"></select>
+          </div>
+          <div class="topbar-tools">
+            <button type="button" id="btn-topbar-search" class="btn-icon topbar-shortcut" aria-label="Buscar en la matriz COBIT" title="Buscar en la matriz COBIT">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            </button>
+            <button type="button" class="btn-icon topbar-shortcut" data-view-link="hallazgos" aria-label="Ver hallazgos" title="Ver hallazgos">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>
+              </svg>
+              <span id="topbar-finding-indicator" aria-hidden="true" hidden></span>
+            </button>
+            <button type="button" id="theme-toggle" class="btn-icon" aria-label="Cambiar tema" title="Cambiar tema">
+              <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+              <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+            </button>
           </div>
           <button type="button" id="btn-new-audit" class="btn btn-primary" aria-label="Nueva auditoría">
             <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span>Nueva auditoría</span>
-          </button>
-          <button type="button" id="theme-toggle" class="btn-icon" aria-label="Cambiar tema" title="Cambiar tema">
-            <svg class="icon icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
-            <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
           </button>
         </div>
       </header>
@@ -1200,6 +1213,6 @@
   <script src="empresas.js" defer></script>
   <script src="conexion.js?v=correo" defer></script>
   <script src="informes-excel.js" defer></script>
-  <script src="app.js?v=xlsx" defer></script>
+  <script src="app.js?v=barra-superior" defer></script>
 </body>
 </html>
