@@ -148,12 +148,6 @@ function cookieSesion(req, token, maxAgeSegundos = SESION_HORAS * 3600) {
   ].join('; ');
 }
 
-function tokenSesion(req) {
-  if (!ES_EDGE_SUPABASE) return leerCookie(req, SESION_COOKIE);
-  const token = req.get('X-Cobit-Session') || '';
-  return /^[a-f0-9]{64}$/.test(token) ? token : null;
-}
-
 // Prepara la autenticación y actualiza el esquema de auditorías una vez al iniciar.
 let esquemaListo = null;
 function asegurarEsquema() {
@@ -167,13 +161,7 @@ function asegurarEsquema() {
           throw new Error('Ejecute supabase.sql en el SQL Editor del proyecto Supabase antes de iniciar.');
         }
       }
-      if (ES_EDGE_SUPABASE) {
-        const { rows: [esquema] } = await pool.query(
-          "SELECT to_regclass('public.intento_login') AS intentos"
-        );
-        if (!esquema.intentos) throw new Error('Ejecute supabase-acceso.sql en el SQL Editor.');
-        return;
-      }
+      if (ES_EDGE_SUPABASE) return;
       await pool.query(`
         CREATE TABLE IF NOT EXISTS usuario (
           id             BIGSERIAL   PRIMARY KEY,
@@ -224,7 +212,8 @@ function asegurarEsquema() {
 }
 
 async function usuarioDeSesion(req) {
-  const token = tokenSesion(req);
+  if (ES_EDGE_SUPABASE) return req.usuarioSupabase || null;
+  const token = leerCookie(req, SESION_COOKIE);
   if (!token) return null;
   const hash = hashToken(token);
   const { rows } = await pool.query(`
@@ -248,6 +237,9 @@ async function crearSesion(usuarioId) {
 }
 
 function usuarioPublico(usuario) {
+  if (usuario.email) {
+    return { id: usuario.id, email: usuario.email, nombre: usuario.nombre, rol: usuario.rol };
+  }
   return {
     id: Number(usuario.id),
     usuario: usuario.usuario,
@@ -729,7 +721,7 @@ function validarNombrePersona(errors, key, value, etiqueta) {
 function contratoAceptado(data, usuario) {
   return {
     version: VERSION, texto: textoContrato(data), acepta_datos: true,
-    aceptado_en: new Date().toISOString(), aceptado_por: usuario.usuario, usuario_id: usuario.id,
+    aceptado_en: new Date().toISOString(), aceptado_por: usuario.email || usuario.usuario, usuario_id: usuario.id,
   };
 }
 
@@ -1159,6 +1151,7 @@ function createApp() {
 
   /* --------------------------- Autenticación ----------------------------- */
   app.post('/api/auth/login', ah(async (req, res) => {
+    if (ES_EDGE_SUPABASE) throw new ApiError(405, 'Inicie sesión con Supabase Auth.');
     await asegurarEsquema();
     const usuario = String(req.body?.usuario || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
@@ -1173,44 +1166,25 @@ function createApp() {
       'SELECT * FROM usuario WHERE usuario = $1 AND activo = TRUE', [usuario]
     );
     const encontrado = rows[0];
-    if (ES_EDGE_SUPABASE && encontrado) {
-      const { rowCount } = await pool.query(`
-        INSERT INTO intento_login (usuario_id, cantidad, vence_en)
-        VALUES ($1, 1, now() + interval '10 minutes')
-        ON CONFLICT (usuario_id) DO UPDATE SET
-          cantidad = CASE WHEN intento_login.vence_en <= now() THEN 1 ELSE intento_login.cantidad + 1 END,
-          vence_en = CASE WHEN intento_login.vence_en <= now() THEN EXCLUDED.vence_en ELSE intento_login.vence_en END
-        WHERE intento_login.vence_en <= now() OR intento_login.cantidad < 10
-        RETURNING usuario_id
-      `, [encontrado.id]);
-      if (!rowCount) throw new ApiError(429, 'Demasiados intentos. Vuelva a intentar en unos minutos.');
-    }
-    if (!encontrado || (ES_EDGE_SUPABASE && password === 'Admin123!')
-        || !verificarPassword(password, encontrado.password_hash)) {
+    if (!encontrado || !verificarPassword(password, encontrado.password_hash)) {
       throw new ApiError(401, 'Usuario o contraseña incorrectos.',
         { password: 'Verifique el usuario y la contraseña e intente de nuevo.' }, 'CREDENCIALES_INVALIDAS');
     }
 
-    if (ES_EDGE_SUPABASE) {
-      await pool.query('DELETE FROM intento_login WHERE usuario_id = $1', [encontrado.id]);
-    }
     const token = await crearSesion(encontrado.id);
     res.set('Cache-Control', 'no-store');
-    if (!ES_EDGE_SUPABASE) res.setHeader('Set-Cookie', cookieSesion(req, token));
-    res.json({
-      ok: true,
-      usuario: usuarioPublico(encontrado),
-      ...(ES_EDGE_SUPABASE ? { token } : {}),
-    });
+    res.setHeader('Set-Cookie', cookieSesion(req, token));
+    res.json({ ok: true, usuario: usuarioPublico(encontrado) });
   }));
 
   app.post('/api/auth/logout', ah(async (req, res) => {
-    const token = tokenSesion(req);
+    if (ES_EDGE_SUPABASE) throw new ApiError(405, 'Cierre la sesión con Supabase Auth.');
+    const token = leerCookie(req, SESION_COOKIE);
     if (token) {
       await asegurarEsquema();
       await pool.query('DELETE FROM sesion WHERE token_hash = $1', [hashToken(token)]);
     }
-    if (!ES_EDGE_SUPABASE) res.setHeader('Set-Cookie', cookieSesion(req, '', 0));
+    res.setHeader('Set-Cookie', cookieSesion(req, '', 0));
     res.json({ ok: true });
   }));
 

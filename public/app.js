@@ -2852,8 +2852,7 @@
     if (logoutBtn) {
       logoutBtn.addEventListener('click', async () => {
         logoutBtn.disabled = true;
-        try { await apiFetch('/auth/logout', { method: 'POST' }); } catch (_) { /* sesión ya cerrada */ }
-        conexion.cerrarSesion();
+        try { await conexion.salir(); } catch (_) { /* el navegador ya descartó la sesión pública */ }
         window.location.replace(conexion.login);
       });
     }
@@ -3114,11 +3113,12 @@
     try {
       const data = await apiFetch('/auth/sesion');
       if (chip && data?.usuario) {
-        const nombre = data.usuario.nombre || data.usuario.usuario || 'Usuario';
+        const cuenta = data.usuario.email || data.usuario.usuario;
+        const nombre = data.usuario.nombre || cuenta || 'Usuario';
         const rol = data.usuario.rol || 'Auditor';
         chip.hidden = false;
         chip.textContent = nombre;
-        chip.title = `Sesión iniciada como ${data.usuario.usuario}`;
+        chip.title = `Sesión iniciada como ${cuenta || nombre}`;
         if (roleEl) roleEl.textContent = rol;
         if (avatar) {
           const iniciales = nombre.trim().split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase();

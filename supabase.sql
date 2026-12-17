@@ -1,6 +1,6 @@
 -- Auditoría TI COBIT 2019. Ejecutar en SQL Editor en un proyecto Supabase nuevo.
 -- Esquema inicial sin borrados. Si ya existen las tablas, la transacción falla.
--- Para GitHub Pages, importa las cuentas y ejecuta supabase-acceso.sql.
+-- Para GitHub Pages, administra las cuentas en Authentication → Users.
 -- Con Express, el servidor puede crear su usuario inicial con ADMIN_PASSWORD.
 
 BEGIN;

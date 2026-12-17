@@ -113,9 +113,9 @@
 
       <form id="login-form" method="post" novalidate>
         <div class="field">
-          <label for="login-usuario">Usuario</label>
-          <input id="login-usuario" name="usuario" class="input" type="text"
-                 autocomplete="username" maxlength="40" placeholder="Nombre de usuario" required autofocus>
+          <label for="login-identificador">Correo electrónico</label>
+          <input id="login-identificador" name="email" class="input" type="email"
+                 autocomplete="username" maxlength="254" placeholder="correo@ejemplo.com" required autofocus>
         </div>
         <div class="field">
           <label for="login-password">Contraseña</label>
@@ -141,7 +141,7 @@
     </div>
   </main>
 
-  <script src="conexion.js"></script>
-  <script src="login.js?v=supabase"></script>
+  <script src="conexion.js?v=correo"></script>
+  <script src="login.js?v=correo"></script>
 </body>
 </html>

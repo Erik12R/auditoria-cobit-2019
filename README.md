@@ -239,13 +239,13 @@ Las sesiones duran 8 horas, se guardan en la tabla `sesion` (solo el hash del to
 
 ## GitHub Pages con la API de Supabase
 
-En esta modalidad la web usa la URL y una clave pública de Supabase. La función `cobit` ejecuta la API de auditoría y usa la conexión a PostgreSQL que Supabase le proporciona. El inicio de sesión conserva las cuentas de la aplicación. [Claves de Supabase](https://supabase.com/docs/guides/getting-started/api-keys) · [Variables de las Edge Functions](https://supabase.com/docs/guides/functions/secrets)
+En esta modalidad la web usa la URL y una clave pública de Supabase. El acceso usa correo y contraseña de **Supabase Auth**. La función `cobit` valida la sesión y ejecuta las operaciones de auditoría en PostgreSQL. [Inicio de sesión con contraseña](https://supabase.com/docs/guides/auth/passwords) · [Variables de las Edge Functions](https://supabase.com/docs/guides/functions/secrets)
 
-1. En el **SQL Editor** del proyecto nuevo, ejecuta [supabase.sql](supabase.sql) y luego [supabase-acceso.sql](supabase-acceso.sql). Si ya instalaste el esquema de auditoría, ejecuta únicamente el segundo archivo.
-2. Para conservar las cuentas, inicia la base actual y ejecuta `npm run exportar:usuarios` desde el proyecto. Abre `.publicacion/usuarios-supabase.sql` y ejecútalo en el **SQL Editor** de Supabase. El archivo contiene hashes privados y queda excluido de Git. La importación conserva las cuentas ya creadas en el destino. Las auditorías y sus evidencias requieren una migración de datos aparte.
+1. En el **SQL Editor** de un proyecto nuevo, ejecuta [supabase.sql](supabase.sql). Si el esquema ya está instalado, pasa al siguiente paso.
+2. En **Authentication → Users**, crea o confirma las cuentas de los auditores con correo y contraseña. En la configuración de Auth, desactiva **Allow new users to sign up** para que el acceso quede reservado a las cuentas que administres. [Configuración de Supabase Auth](https://supabase.com/docs/guides/auth/general-configuration)
 3. Completa `SUPABASE_URL` en el `.env` privado con la **Project URL** de **Connect**. Copia la clave **anon** en `SUPABASE_ANON_KEY` o la **Publishable key** en `SUPABASE_PUBLISHABLE_KEY`. Deja vacía la otra variable y ejecuta `npm run configurar:supabase`.
 4. Con la [CLI de Supabase](https://supabase.com/docs/guides/functions/deploy), ejecuta `npx supabase login`, `npx supabase link --project-ref TU_REFERENCIA` y `npx supabase functions deploy cobit --use-api`. La referencia es la parte de la URL que precede a `.supabase.co`.
-5. En GitHub Desktop confirma los cambios del proyecto, incluido `supabase-publicacion.json`, y pulsa **Push origin**. Abre [la aplicación](https://erik12r.github.io/auditoria-cobit-2019/) e inicia sesión con la cuenta importada. Si la cuenta todavía usa la contraseña de fábrica publicada en este repositorio, establece primero una contraseña privada en la base de origen antes de exportarla. La API pública rechaza esa contraseña de fábrica.
+5. En GitHub Desktop confirma los cambios del proyecto, incluido `supabase-publicacion.json`, y pulsa **Push origin**. Abre [la aplicación](https://erik12r.github.io/auditoria-cobit-2019/) e inicia sesión con el correo y la contraseña registrados en Supabase Auth.
 
 GitHub Pages publica la URL y la clave pública desde `supabase-publicacion.json`. La contraseña de PostgreSQL y las claves `service_role` o `sb_secret_` se mantienen privadas. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
 

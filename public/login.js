@@ -10,11 +10,19 @@
   } catch (_) { /* sin preferencia visual */ }
 
   const form = document.getElementById('login-form');
-  const usuario = document.getElementById('login-usuario');
+  const identificador = document.getElementById('login-identificador');
   const password = document.getElementById('login-password');
   const boton = document.getElementById('login-submit');
   const cajaError = document.getElementById('login-error');
   const toggle = document.getElementById('toggle-password');
+
+  if (!conexion.publica) {
+    identificador.type = 'text';
+    identificador.name = 'usuario';
+    identificador.maxLength = 40;
+    identificador.placeholder = 'Nombre de usuario';
+    identificador.labels[0].textContent = 'Usuario';
+  }
 
   // Si ya existe una sesión activa, se entra directamente a la aplicación.
   conexion.solicitar('/api/auth/sesion', { headers: { Accept: 'application/json' } })
@@ -33,7 +41,7 @@
     cajaError.textContent = '';
   }
 
-  [usuario, password].forEach((campo) => {
+  [identificador, password].forEach((campo) => {
     campo.addEventListener('input', () => {
       limpiarError();
       campo.classList.remove('is-invalid');
@@ -56,37 +64,36 @@
     evento.preventDefault();
     limpiarError();
 
-    const nombreUsuario = usuario.value.trim();
+    identificador.value = identificador.value.trim();
     const clave = password.value;
-    if (!nombreUsuario || !clave) {
-      mostrarError('Ingrese su usuario y su contraseña.');
-      (nombreUsuario ? password : usuario).focus();
+    if (!identificador.checkValidity()) {
+      mostrarError(conexion.publica ? 'Ingrese un correo electrónico válido.' : 'Ingrese su usuario.');
+      identificador.focus();
+      return;
+    }
+    if (!clave) {
+      mostrarError('Ingrese su contraseña.');
+      password.focus();
       return;
     }
 
     boton.disabled = true;
     boton.textContent = 'Verificando…';
     try {
-      const respuesta = await conexion.solicitar('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ usuario: nombreUsuario, password: clave }),
-      });
-      let datos = null;
-      try { datos = await respuesta.json(); } catch (_) { datos = null; }
-
-      if (!respuesta.ok) {
-        password.value = '';
-        password.focus();
-        mostrarError(datos?.error || 'No fue posible iniciar sesión.');
-        return;
+      await conexion.iniciarSesion(identificador.value, clave);
+      if (conexion.publica) {
+        const respuesta = await conexion.solicitar('/api/auth/sesion').catch(() => null);
+        if (!respuesta?.ok) {
+          const datos = await respuesta?.json().catch(() => ({}));
+          await conexion.salir().catch(() => {});
+          throw new Error(datos?.error || 'La API de auditorías no respondió. Verifique el despliegue de la función cobit.');
+        }
       }
-      conexion.guardarSesion(datos?.token);
       window.location.replace(conexion.inicio);
     } catch (error) {
-      mostrarError(conexion.publica
-        ? error.message
-        : 'No se pudo conectar con el servidor. Verifique que la aplicación esté activa.');
+      password.value = '';
+      password.focus();
+      mostrarError(error instanceof TypeError ? 'No se pudo conectar con el servicio de inicio de sesión.' : error.message);
     } finally {
       boton.disabled = false;
       boton.textContent = 'Iniciar sesión';
