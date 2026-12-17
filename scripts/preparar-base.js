@@ -59,28 +59,33 @@ async function main() {
 
   const dbName = decodeURIComponent(parsed.pathname.replace(/^\/+/, '')) || 'auditoria_cobit';
 
-  // 1) Crear la base de datos si no existe, conectando a la base de mantenimiento.
-  const adminUrl = new URL(url);
-  adminUrl.pathname = '/postgres';
-  const admin = new Client({ connectionString: adminUrl.toString(), connectionTimeoutMillis: 8000 });
-  try {
-    await admin.connect();
-    const exists = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [dbName]);
-    if (!exists.rowCount) {
-      const safeName = `"${dbName.replace(/"/g, '""')}"`;
-      await admin.query(`CREATE DATABASE ${safeName}`);
-      console.log(`Base de datos "${dbName}" creada.`);
-    } else {
-      console.log(`Base de datos "${dbName}" encontrada.`);
+  // Los proveedores administrados ya entregan una base creada.
+  if (!process.argv.includes('--existente')) {
+    // 1) Crear la base de datos si no existe, conectando a la base de mantenimiento.
+    const adminUrl = new URL(url);
+    adminUrl.pathname = '/postgres';
+    const admin = new Client({ connectionString: adminUrl.toString(), connectionTimeoutMillis: 8000 });
+    try {
+      await admin.connect();
+      const exists = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [dbName]);
+      if (!exists.rowCount) {
+        const safeName = `"${dbName.replace(/"/g, '""')}"`;
+        await admin.query(`CREATE DATABASE ${safeName}`);
+        console.log(`Base de datos "${dbName}" creada.`);
+      } else {
+        console.log(`Base de datos "${dbName}" encontrada.`);
+      }
+    } finally {
+      await admin.end().catch(() => {});
     }
-  } finally {
-    await admin.end().catch(() => {});
   }
 
   // 2) Crear el esquema solo si la tabla principal todavía no existe.
   const client = new Client({ connectionString: url, connectionTimeoutMillis: 8000 });
   try {
     await client.connect();
+    // Serializa la inicialización con otros procesos que arranquen a la vez.
+    await client.query('SELECT pg_advisory_lock(20190001)');
     const exists = await client.query("SELECT to_regclass('public.auditoria') AS tabla");
     if (!exists.rows[0].tabla) {
       console.log('Creando tablas, reglas y catálogo COBIT...');

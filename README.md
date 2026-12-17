@@ -237,6 +237,19 @@ npm run usuario -- jperez ClaveSegura2026 "Juan Pérez" Auditor
 
 Las sesiones duran 8 horas, se guardan en la tabla `sesion` (solo el hash del token) y se eliminan al cerrar sesión. Sin sesión, la API responde `401 NO_AUTENTICADO` y las páginas redirigen al login.
 
+## Publicar desde GitHub
+
+El archivo `render.yaml` despliega Express como un servicio web de Render conectado a una base PostgreSQL administrada. El enlace público de Render abre el inicio de sesión y sirve la interfaz y la API desde el mismo dominio.
+
+1. En Neon, crea un proyecto PostgreSQL independiente y copia la URL de conexión directa con SSL (sin el pooler). Mantén la URL en las variables privadas del alojamiento.
+2. Abre [Deploy to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FErik12R%2Fauditoria-cobit-2019). Conecta la cuenta de GitHub con acceso al repositorio `Erik12R/auditoria-cobit-2019`. Si es privado, autoriza a Render a leer ese repositorio.
+3. Coloca la URL de PostgreSQL en `DATABASE_URL`. El primer arranque crea el esquema si la base está vacía. Los siguientes arranques conservan las auditorías.
+4. Cuando el servicio esté activo, abre su URL `onrender.com`. Entra con el usuario `admin` y el valor que Render generó para `ADMIN_PASSWORD` en **Environment**.
+
+El despliegue usa una base independiente. Para invitar a otras personas, crea cuentas de auditor con `npm run usuario` configurando antes `DATABASE_URL` de esa misma base en tu terminal. Las evidencias nuevas se almacenan en PostgreSQL para que persistan entre reinicios.
+
+El servicio web gratuito de Render puede tardar en abrir tras un periodo sin visitas. La base y las evidencias comparten el límite del plan PostgreSQL que elijas. [Límites de Render](https://render.com/docs/free) · [Planes de Neon](https://neon.com/docs/introduction/plans)
+
 ## Acceso desde otros equipos (red local o Tailscale)
 
 Con `HOST=0.0.0.0` y `PORT=3000`, la misma aplicación atiende por Wi-Fi y Tailscale. Mantenga la computadora encendida y el servidor en ejecución.

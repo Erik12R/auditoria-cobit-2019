@@ -30,6 +30,9 @@ const HOST = String(process.env.HOST || '0.0.0.0').trim() || '0.0.0.0';
 const DATABASE_URL = process.env.DATABASE_URL ||
   'postgres://postgres:postgres@localhost:5432/auditoria_cobit';
 
+const ALOJAMIENTO_PUBLICO = process.env.COBIT_PUBLICO === 'true';
+const EVIDENCIAS_EN_POSTGRES = process.env.EVIDENCIAS_EN_POSTGRES === 'true';
+
 // Carpeta donde se guardan los archivos de evidencia subidos desde la interfaz.
 const UPLOADS_DIR = process.env.UPLOADS_DIR
   ? path.resolve(process.env.UPLOADS_DIR)
@@ -129,7 +132,7 @@ function leerCookie(req, nombre) {
 }
 
 function cookieSesion(req, token, maxAgeSegundos = SESION_HORAS * 3600) {
-  const seguro = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const seguro = ALOJAMIENTO_PUBLICO || req.secure || req.headers['x-forwarded-proto'] === 'https';
   return [
     `${SESION_COOKIE}=${encodeURIComponent(token)}`,
     'Path=/',
@@ -167,6 +170,15 @@ function asegurarEsquema() {
         CREATE INDEX IF NOT EXISTS idx_sesion_expira ON sesion(expira_en);
       `);
       await pool.query(fs.readFileSync(path.join(__dirname, 'migrations/001-alcance-contrato.sql'), 'utf8'));
+      if (EVIDENCIAS_EN_POSTGRES) {
+        await pool.query(`
+          CREATE TABLE IF NOT EXISTS evidencia_adjunto (
+            archivo TEXT PRIMARY KEY,
+            nombre_original VARCHAR(255) NOT NULL,
+            contenido BYTEA NOT NULL
+          )
+        `);
+      }
       const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM usuario');
       if (rows[0].n === 0) {
         await pool.query(`
@@ -313,7 +325,7 @@ function limpiarNombreArchivo(nombre) {
  * Procesa un adjunto recibido como { nombre, dataUrl }.
  * Devuelve { archivo, archivo_nombre, error }.
  */
-function guardarAdjunto(adjunto, prefijo = 'evidencia') {
+async function guardarAdjunto(client, adjunto) {
   if (adjunto == null) {
     return { archivo: null, archivo_nombre: null, error: null };
   }
@@ -333,8 +345,14 @@ function guardarAdjunto(adjunto, prefijo = 'evidencia') {
   }
   const seguro = limpiarNombreArchivo(nombreOriginal);
   const nombreFisico = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}-${seguro}`;
-  fs.writeFileSync(path.join(UPLOADS_DIR, nombreFisico), decodificado.contenido);
-  return { archivo: `/uploads/${nombreFisico}`, archivo_nombre: nombreOriginal.slice(0, 255), error: null };
+  const nombreGuardado = nombreOriginal.slice(0, 255);
+  if (EVIDENCIAS_EN_POSTGRES) {
+    await client.query('INSERT INTO evidencia_adjunto (archivo, nombre_original, contenido) VALUES ($1,$2,$3)',
+      [nombreFisico, nombreGuardado, decodificado.contenido]);
+  } else {
+    fs.writeFileSync(path.join(UPLOADS_DIR, nombreFisico), decodificado.contenido);
+  }
+  return { archivo: '/uploads/' + nombreFisico, archivo_nombre: nombreGuardado, error: null };
 }
 
 function normalizarEnlace(value) {
@@ -1105,6 +1123,7 @@ function createApp() {
   });
 
   app.get('/api/health', ah(async (req, res) => {
+    if (ALOJAMIENTO_PUBLICO) await asegurarEsquema();
     await pool.query('SELECT 1');
     res.json({ ok: true, servicio: 'auditoria-cobit-2019', fecha: new Date().toISOString() });
   }));
@@ -1472,7 +1491,7 @@ function createApp() {
         { objetivo_codigo: 'Edite la evaluación existente en lugar de crear otra.' }, 'OBJETIVO_DUPLICADO');
     }
 
-    const adjunto = guardarAdjunto(data.evidencia_adjunto, 'evidencia');
+    const adjunto = await guardarAdjunto(client, data.evidencia_adjunto);
     if (adjunto.error) {
       throw new ApiError(422, adjunto.error, { evidencia_adjunto: adjunto.error });
     }
@@ -1489,7 +1508,7 @@ function createApp() {
 
     if (data.brecha > 0 && data.hallazgo) {
       await insertarHallazgoCompleto(client, evaluacionId, audit.codigo, data.objetivo_codigo,
-        evidenciaHallazgo(data, adjunto));
+        await evidenciaHallazgo(client, data, adjunto));
     }
 
     await registrarHistorial(client, {
@@ -1546,7 +1565,7 @@ function createApp() {
         { objetivo_codigo: 'Objetivo duplicado.' }, 'OBJETIVO_DUPLICADO');
     }
 
-    const adjunto = guardarAdjunto(data.evidencia_adjunto, 'evidencia');
+    const adjunto = await guardarAdjunto(client, data.evidencia_adjunto);
     if (adjunto.error) throw new ApiError(422, adjunto.error, { evidencia_adjunto: adjunto.error });
     const archivo = adjunto.archivo || actual.evidencia_archivo;
     const archivoNombre = adjunto.archivo ? adjunto.archivo_nombre : actual.evidencia_archivo_nombre;
@@ -2235,6 +2254,18 @@ function createApp() {
     next();
   }));
 
+  if (EVIDENCIAS_EN_POSTGRES) {
+    app.get('/uploads/:archivo', ah(async (req, res, next) => {
+      const { rows } = await pool.query(
+        'SELECT nombre_original, contenido FROM evidencia_adjunto WHERE archivo = $1', [req.params.archivo]
+      );
+      if (!rows.length) return next();
+      res.set('Cache-Control', 'private, no-store');
+      res.attachment(rows[0].nombre_original);
+      res.type('application/octet-stream').send(rows[0].contenido);
+    }));
+  }
+
   app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '1d' }));
   app.use(express.static(path.join(__dirname, 'public'), { index: false, extensions: ['html'] }));
 
@@ -2311,12 +2342,12 @@ function positiveId(value, field = 'id') {
  * -------------------------------------------------------------------------- */
 // Se comparte la ruta del archivo, sin escribir una segunda copia. En ediciones
 // se mantienen los respaldos históricos que eran distintos a los de la evaluación.
-function evidenciaHallazgo(data, adjunto, anterior, previo) {
+async function evidenciaHallazgo(client, data, adjunto, anterior, previo) {
   const h = data.hallazgo;
   const independiente = (campo) => previo?.[campo] && previo[campo] !== anterior[campo];
   let archivo = adjunto;
   if (h.evidencia_adjunto) {
-    archivo = guardarAdjunto(h.evidencia_adjunto, 'hallazgo');
+    archivo = await guardarAdjunto(client, h.evidencia_adjunto);
     if (archivo.error) throw new ApiError(422, archivo.error, { 'hallazgo.evidencia_adjunto': archivo.error });
   } else if (independiente('evidencia_archivo')) {
     archivo = { archivo: previo.evidencia_archivo, archivo_nombre: previo.evidencia_archivo_nombre };
@@ -2357,7 +2388,7 @@ async function upsertHallazgoCompleto(client, anterior, auditCodigo, data, adjun
     SELECT id, evidencia, evidencia_enlace, evidencia_archivo, evidencia_archivo_nombre
     FROM hallazgo WHERE evaluacion_id=$1 AND eliminado_en IS NULL
   `, [anterior.id]);
-  const h = evidenciaHallazgo(data, adjunto, anterior, rows[0]);
+  const h = await evidenciaHallazgo(client, data, adjunto, anterior, rows[0]);
   if (!rows.length) {
     return insertarHallazgoCompleto(client, anterior.id, auditCodigo, data.objetivo_codigo, h);
   }
@@ -2492,10 +2523,18 @@ async function comprobarAcceso(url) {
 }
 
 if (require.main === module) {
+  if (ALOJAMIENTO_PUBLICO && (!process.env.DATABASE_URL || ADMIN_PASSWORD.trim().length < 16)) {
+    console.error('Configure DATABASE_URL y una ADMIN_PASSWORD privada de al menos 16 caracteres.');
+    process.exit(1);
+  }
+
   const app = createApp();
   asegurarEsquema()
     .then(() => console.log('Tablas de autenticación y auditoría verificadas.'))
-    .catch((error) => console.error('No se pudo preparar el esquema:', error.message));
+    .catch((error) => {
+      console.error('No se pudo preparar el esquema:', error.message);
+      if (ALOJAMIENTO_PUBLICO) process.exit(1);
+    });
   const server = app.listen(PORT, HOST, () => mostrarAccesos(server.address()));
   const shutdown = () => {
     server.close(() => pool.end().then(() => process.exit(0)));
