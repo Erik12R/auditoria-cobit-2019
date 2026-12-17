@@ -1,6 +1,6 @@
 /* ============================================================================
  * Auditoría de TI · COBIT 2019 — Lógica del frontend (Vanilla JS)
- * Consume la API REST; la persistencia real vive en PostgreSQL.
+ * Consume la API de auditorías alojada en Supabase.
  * ========================================================================== */
 'use strict';
 
@@ -240,7 +240,7 @@
     try {
       response = await conexion.solicitar('/api' + path, config);
     } catch (_) {
-      const err = new Error('No fue posible conectar con la API. Verifique que el servidor y PostgreSQL estén activos.');
+      const err = new Error('No fue posible conectar con la API de Supabase.');
       err.offline = true;
       throw err;
     }
@@ -2892,7 +2892,7 @@
     });
 
     document.addEventListener('click', async (event) => {
-      const adjunto = conexion.publica && event.target.closest('a[href^="/uploads/"]');
+      const adjunto = event.target.closest('a[href^="/uploads/"]');
       if (adjunto) {
         event.preventDefault();
         try {
@@ -3117,7 +3117,7 @@
     try {
       const data = await apiFetch('/auth/sesion');
       if (chip && data?.usuario) {
-        const cuenta = data.usuario.email || data.usuario.usuario;
+        const cuenta = data.usuario.email;
         const nombre = data.usuario.nombre || cuenta || 'Usuario';
         const rol = data.usuario.rol || 'Auditor';
         chip.hidden = false;

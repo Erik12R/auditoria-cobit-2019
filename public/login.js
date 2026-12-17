@@ -10,14 +10,6 @@
   const cajaError = document.getElementById('login-error');
   const toggle = document.getElementById('toggle-password');
 
-  if (!conexion.publica) {
-    identificador.type = 'text';
-    identificador.name = 'usuario';
-    identificador.maxLength = 40;
-    identificador.placeholder = 'Nombre de usuario';
-    identificador.labels[0].textContent = 'Usuario';
-  }
-
   // Si ya existe una sesión activa, se entra directamente a la aplicación.
   conexion.solicitar('/api/auth/sesion', { headers: { Accept: 'application/json' } })
     .then((respuesta) => {
@@ -61,7 +53,7 @@
     identificador.value = identificador.value.trim();
     const clave = password.value;
     if (!identificador.checkValidity()) {
-      mostrarError(conexion.publica ? 'Ingrese un correo electrónico válido.' : 'Ingrese su usuario.');
+      mostrarError('Ingrese un correo electrónico válido.');
       identificador.focus();
       return;
     }
@@ -75,13 +67,11 @@
     boton.textContent = 'Verificando…';
     try {
       await conexion.iniciarSesion(identificador.value, clave);
-      if (conexion.publica) {
-        const respuesta = await conexion.solicitar('/api/auth/sesion').catch(() => null);
-        if (!respuesta?.ok) {
-          const datos = await respuesta?.json().catch(() => ({}));
-          await conexion.salir().catch(() => {});
-          throw new Error(datos?.error || 'La API de auditorías no respondió. Verifique el despliegue de la función cobit.');
-        }
+      const respuesta = await conexion.solicitar('/api/auth/sesion').catch(() => null);
+      if (!respuesta?.ok) {
+        const datos = await respuesta?.json().catch(() => ({}));
+        await conexion.salir().catch(() => {});
+        throw new Error(datos?.error || 'La API de auditorías no respondió. Verifique el despliegue de la función cobit.');
       }
       window.location.replace(conexion.inicio);
     } catch (error) {

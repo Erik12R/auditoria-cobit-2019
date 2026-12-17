@@ -5,15 +5,12 @@
   "type": "commonjs",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "preparar-base": "node scripts/preparar-base.js",
-    "usuario": "node scripts/crear-usuario.js",
+    "start": "node scripts/servir.js",
+    "dev": "node --watch scripts/servir.js",
     "test": "node --test test/api.test.js test/informes-excel.test.js",
     "publicar:tailscale": "node scripts/publicar-tailscale.js",
     "configurar:supabase": "node scripts/configurar-supabase.js",
-    "publicar:supabase": "node scripts/publicar-supabase.js",
-    "exportar:usuarios": "node scripts/exportar-usuarios.js"
+    "publicar:supabase": "node scripts/publicar-supabase.js"
   },
   "keywords": [
     "cobit",

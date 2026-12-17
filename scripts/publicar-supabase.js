@@ -7,18 +7,11 @@ const raiz = path.join(__dirname, '..');
 const adaptador = `
 import express from 'express';
 import pg from 'pg';
-import path from 'node:path';
-import os from 'node:os';
-import fs from 'node:fs';
 import crypto from 'node:crypto';
 import process from 'node:process';
 import { Buffer } from 'node:buffer';
-import { fileURLToPath } from 'node:url';
-
-const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const modulos = new Map([
-  ['express', express], ['pg', pg], ['path', path],
-  ['node:os', os], ['node:fs', fs], ['node:crypto', crypto],
+  ['express', express], ['pg', pg], ['node:crypto', crypto],
 ]);
 function require(nombre) {
   if (!modulos.has(nombre)) throw new Error('Módulo no disponible en Supabase: ' + nombre);
@@ -42,7 +35,7 @@ async function publicar() {
 
   ejecutar('esbuild@0.25.12', [
     'esbuild', 'server.js', '--bundle', '--platform=node', '--format=esm',
-    '--packages=external', '--define:process.env.COBIT_SUPABASE_EDGE="true"',
+    '--packages=external',
     '--banner:js=' + adaptador, '--outfile=supabase/functions/cobit/api.mjs',
   ]);
   ejecutar('supabase@3.4.0', [

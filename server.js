@@ -4,19 +4,12 @@
  * ========================================================================== */
 'use strict';
 
-const ES_EDGE_SUPABASE = process.env.COBIT_SUPABASE_EDGE === 'true';
-if (!ES_EDGE_SUPABASE) require('dotenv').config({ quiet: true });
-
 const express = require('express');
-const path = require('path');
-const os = require('node:os');
-const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { Pool, types } = require('pg');
-const { esSupabase } = require('./lib/postgres');
 const { feriado, errorFecha, siguienteDiaHabil } = require('./public/calendario');
 const { TIPOS, TODOS, VERSION, finMinimo, plazo, errorObjetivos, errorRuc, textoContrato } = require('./public/alcance');
-const { EMPRESAS, TIPOS_EMPRESA, buscarEmpresa } = require('./lib/empresas');
+const { EMPRESAS, TIPOS_EMPRESA, buscarEmpresa } = require('./public/empresas');
 
 // Las columnas DATE viajan como 'AAAA-MM-DD' (sin hora ni zona horaria),
 // para que el frontend y las comparaciones de fechas sean deterministas.
@@ -25,24 +18,8 @@ types.setTypeParser(1082, (value) => value);
 const ORDEN_DOMINIO_SQL = `CASE {col}
   WHEN 'EDM' THEN 1 WHEN 'APO' THEN 2 WHEN 'BAI' THEN 3 WHEN 'DSS' THEN 4 WHEN 'MEA' THEN 5 ELSE 6 END`;
 
-const PORT = Number(process.env.PORT || 3000);
-// Escucha en todas las interfaces para que otros equipos de la red (o de la
-// VPN de Tailscale) puedan abrir la aplicación, no solo localhost.
-const HOST = String(process.env.HOST || '0.0.0.0').trim() || '0.0.0.0';
-const DATABASE_URL = ES_EDGE_SUPABASE
-  ? process.env.SUPABASE_DB_URL
-  : process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/auditoria_cobit';
-if (!DATABASE_URL) throw new Error('Falta SUPABASE_DB_URL en la función de Supabase.');
-
-const USA_SUPABASE = ES_EDGE_SUPABASE || esSupabase(DATABASE_URL);
-const ALOJAMIENTO_PUBLICO = process.env.COBIT_PUBLICO === 'true';
-const EVIDENCIAS_EN_POSTGRES = ES_EDGE_SUPABASE || process.env.EVIDENCIAS_EN_POSTGRES === 'true';
-
-// Carpeta donde se guardan los archivos de evidencia subidos desde la interfaz.
-const UPLOADS_DIR = process.env.UPLOADS_DIR
-  ? path.resolve(process.env.UPLOADS_DIR)
-  : path.join(__dirname, 'uploads');
-if (!ES_EDGE_SUPABASE) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+const conexion = process.env.SUPABASE_DB_URL;
+if (!conexion) throw new Error('Falta SUPABASE_DB_URL en la función de Supabase.');
 
 const MAX_ADJUNTO_BYTES = 5 * 1024 * 1024; // 5 MB por archivo
 const EXTENSIONES_PERMITIDAS = new Set([
@@ -51,8 +28,8 @@ const EXTENSIONES_PERMITIDAS = new Set([
 ]);
 
 const pool = new Pool({
-  connectionString: DATABASE_URL,
-  max: ES_EDGE_SUPABASE ? 2 : 10,
+  connectionString: conexion,
+  max: 2,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 8000,
 });
@@ -95,157 +72,19 @@ const VALID_PHASES = ['Planificación', 'Ejecución', 'Informe', 'Seguimiento'];
 const VALID_ACTIVITY_STATES = ['Pendiente', 'En curso', 'Completada'];
 const VALID_PLAN_STATES = ['Pendiente', 'En curso', 'Completado'];
 
-/* ----------------------------------------------------------------------------
- * Autenticación: usuarios, contraseñas y sesiones con cookie httpOnly
- * -------------------------------------------------------------------------- */
-const SESION_COOKIE = 'cobit_sesion';
-const SESION_HORAS = 8;
-const ADMIN_USUARIO = String(process.env.ADMIN_USER || 'admin').trim().toLowerCase();
-const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || 'Admin123!');
-
-function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
-  return `scrypt:${salt}:${hash}`;
-}
-
-function verificarPassword(password, almacenado) {
-  const partes = String(almacenado || '').split(':');
-  if (partes.length !== 3 || partes[0] !== 'scrypt') return false;
-  const [, salt, hex] = partes;
-  if (!salt || !/^[0-9a-f]+$/i.test(hex)) return false;
-  const esperado = Buffer.from(hex, 'hex');
-  const calculado = crypto.scryptSync(String(password), salt, esperado.length);
-  return esperado.length === calculado.length && crypto.timingSafeEqual(esperado, calculado);
-}
-
-function hashToken(token) {
-  return crypto.createHash('sha256').update(String(token)).digest('hex');
-}
-
-function leerCookie(req, nombre) {
-  const crudo = req.headers.cookie || '';
-  for (const parte of crudo.split(';')) {
-    const separador = parte.indexOf('=');
-    if (separador === -1) continue;
-    const clave = parte.slice(0, separador).trim();
-    if (clave === nombre) {
-      try { return decodeURIComponent(parte.slice(separador + 1).trim()); } catch (_) { return null; }
-    }
-  }
-  return null;
-}
-
-function cookieSesion(req, token, maxAgeSegundos = SESION_HORAS * 3600) {
-  const seguro = ALOJAMIENTO_PUBLICO || req.secure || req.headers['x-forwarded-proto'] === 'https';
-  return [
-    `${SESION_COOKIE}=${encodeURIComponent(token)}`,
-    'Path=/',
-    'HttpOnly',
-    'SameSite=Lax',
-    `Max-Age=${maxAgeSegundos}`,
-    ...(seguro ? ['Secure'] : []),
-  ].join('; ');
-}
-
-// Prepara la autenticación y actualiza el esquema de auditorías una vez al iniciar.
-let esquemaListo = null;
+// El esquema se instala desde el SQL Editor de Supabase.
+let esquemaListo;
 function asegurarEsquema() {
-  if (!esquemaListo) {
-    esquemaListo = (async () => {
-      if (USA_SUPABASE) {
-        const { rows: [esquema] } = await pool.query(
-          "SELECT to_regclass('public.auditoria') AS auditoria, to_regclass('public.evidencia_adjunto') AS adjuntos"
-        );
-        if (!esquema.auditoria || !esquema.adjuntos) {
-          throw new Error('Ejecute supabase.sql en el SQL Editor del proyecto Supabase antes de iniciar.');
-        }
-      }
-      if (ES_EDGE_SUPABASE) return;
-      await pool.query(`
-        CREATE TABLE IF NOT EXISTS usuario (
-          id             BIGSERIAL   PRIMARY KEY,
-          usuario        VARCHAR(40) NOT NULL UNIQUE,
-          nombre         VARCHAR(120) NOT NULL,
-          password_hash  TEXT        NOT NULL,
-          rol            VARCHAR(20) NOT NULL DEFAULT 'Auditor',
-          activo         BOOLEAN     NOT NULL DEFAULT TRUE,
-          creado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
-          actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
-        );
-        CREATE TABLE IF NOT EXISTS sesion (
-          token_hash  CHAR(64)    PRIMARY KEY,
-          usuario_id  BIGINT      NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
-          creado_en   TIMESTAMPTZ NOT NULL DEFAULT now(),
-          expira_en   TIMESTAMPTZ NOT NULL,
-          ultimo_uso  TIMESTAMPTZ NOT NULL DEFAULT now()
-        );
-        CREATE INDEX IF NOT EXISTS idx_sesion_usuario ON sesion(usuario_id);
-        CREATE INDEX IF NOT EXISTS idx_sesion_expira ON sesion(expira_en);
-      `);
-      await pool.query(fs.readFileSync(path.join(__dirname, 'migrations/001-alcance-contrato.sql'), 'utf8'));
-      if (EVIDENCIAS_EN_POSTGRES) {
-        await pool.query(`
-          CREATE TABLE IF NOT EXISTS evidencia_adjunto (
-            archivo TEXT PRIMARY KEY,
-            nombre_original VARCHAR(255) NOT NULL,
-            contenido BYTEA NOT NULL
-          )
-        `);
-      }
-      const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM usuario');
-      if (rows[0].n === 0) {
-        if (USA_SUPABASE && ADMIN_PASSWORD.trim().length < 16) {
-          throw new Error('Configure ADMIN_PASSWORD con al menos 16 caracteres antes de iniciar la base Supabase.');
-        }
-        await pool.query(`
-          INSERT INTO usuario (usuario, nombre, password_hash, rol)
-          VALUES ($1, $2, $3, 'Administrador')
-        `, [ADMIN_USUARIO, 'Administrador del sistema', hashPassword(ADMIN_PASSWORD)]);
-      }
-    })().catch((error) => {
-      esquemaListo = null;
-      throw error;
-    });
-  }
-  return esquemaListo;
-}
-
-async function usuarioDeSesion(req) {
-  if (ES_EDGE_SUPABASE) return req.usuarioSupabase || null;
-  const token = leerCookie(req, SESION_COOKIE);
-  if (!token) return null;
-  const hash = hashToken(token);
-  const { rows } = await pool.query(`
-    SELECT u.id, u.usuario, u.nombre, u.rol, s.expira_en
-    FROM sesion s JOIN usuario u ON u.id = s.usuario_id
-    WHERE s.token_hash = $1 AND s.expira_en > now() AND u.activo = TRUE
-  `, [hash]);
-  if (!rows.length) return null;
-  pool.query('UPDATE sesion SET ultimo_uso = now() WHERE token_hash = $1', [hash]).catch(() => {});
-  return rows[0];
-}
-
-async function crearSesion(usuarioId) {
-  const token = crypto.randomBytes(32).toString('hex');
-  await pool.query(
-    'INSERT INTO sesion (token_hash, usuario_id, expira_en) VALUES ($1,$2, now() + make_interval(hours => $3))',
-    [hashToken(token), usuarioId, SESION_HORAS]
-  );
-  await pool.query('DELETE FROM sesion WHERE expira_en < now()');
-  return token;
-}
-
-function usuarioPublico(usuario) {
-  if (usuario.email) {
-    return { id: usuario.id, email: usuario.email, nombre: usuario.nombre, rol: usuario.rol };
-  }
-  return {
-    id: Number(usuario.id),
-    usuario: usuario.usuario,
-    nombre: usuario.nombre,
-    rol: usuario.rol,
-  };
+  return esquemaListo ||= pool.query(
+    "SELECT to_regclass('public.auditoria') AS auditoria, to_regclass('public.evidencia_adjunto') AS adjuntos"
+  ).then(({ rows: [esquema] }) => {
+    if (!esquema.auditoria || !esquema.adjuntos) {
+      throw new Error('Ejecute supabase.sql en el SQL Editor del proyecto Supabase.');
+    }
+  }).catch((error) => {
+    esquemaListo = null;
+    throw error;
+  });
 }
 
 const RISK_POINTS = { Bajo: 1, Medio: 2, Alto: 3 };
@@ -367,12 +206,10 @@ async function guardarAdjunto(client, adjunto) {
   const seguro = limpiarNombreArchivo(nombreOriginal);
   const nombreFisico = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}-${seguro}`;
   const nombreGuardado = nombreOriginal.slice(0, 255);
-  if (EVIDENCIAS_EN_POSTGRES) {
-    await client.query('INSERT INTO evidencia_adjunto (archivo, nombre_original, contenido) VALUES ($1,$2,$3)',
-      [nombreFisico, nombreGuardado, decodificado.contenido]);
-  } else {
-    fs.writeFileSync(path.join(UPLOADS_DIR, nombreFisico), decodificado.contenido);
-  }
+  await client.query(
+    'INSERT INTO evidencia_adjunto (archivo, nombre_original, contenido) VALUES ($1,$2,$3)',
+    [nombreFisico, nombreGuardado, decodificado.contenido]
+  );
   return { archivo: '/uploads/' + nombreFisico, archivo_nombre: nombreGuardado, error: null };
 }
 
@@ -721,7 +558,7 @@ function validarNombrePersona(errors, key, value, etiqueta) {
 function contratoAceptado(data, usuario) {
   return {
     version: VERSION, texto: textoContrato(data), acepta_datos: true,
-    aceptado_en: new Date().toISOString(), aceptado_por: usuario.email || usuario.usuario, usuario_id: usuario.id,
+    aceptado_en: new Date().toISOString(), aceptado_por: usuario.email, usuario_id: usuario.id,
   };
 }
 
@@ -1134,8 +971,6 @@ async function calcularKpis(executor, audit) {
 function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  // Una evaluación puede incluir dos archivos de 5 MB codificados en base64.
-  app.use(express.json({ limit: '15mb' }));
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'same-origin');
@@ -1144,70 +979,28 @@ function createApp() {
   });
 
   app.get('/api/health', ah(async (req, res) => {
-    if (ALOJAMIENTO_PUBLICO || ES_EDGE_SUPABASE) await asegurarEsquema();
+    await asegurarEsquema();
     await pool.query('SELECT 1');
     res.json({ ok: true, servicio: 'auditoria-cobit-2019', fecha: new Date().toISOString() });
   }));
 
-  /* --------------------------- Autenticación ----------------------------- */
-  app.post('/api/auth/login', ah(async (req, res) => {
-    if (ES_EDGE_SUPABASE) throw new ApiError(405, 'Inicie sesión con Supabase Auth.');
-    await asegurarEsquema();
-    const usuario = String(req.body?.usuario || '').trim().toLowerCase();
-    const password = String(req.body?.password || '');
-    const errors = {};
-    if (!usuario) errors.usuario = 'Ingrese su usuario.';
-    if (!password) errors.password = 'Ingrese su contraseña.';
-    if (Object.keys(errors).length) {
-      throw new ApiError(422, 'Complete sus credenciales de acceso.', errors);
-    }
-
-    const { rows } = await pool.query(
-      'SELECT * FROM usuario WHERE usuario = $1 AND activo = TRUE', [usuario]
-    );
-    const encontrado = rows[0];
-    if (!encontrado || !verificarPassword(password, encontrado.password_hash)) {
-      throw new ApiError(401, 'Usuario o contraseña incorrectos.',
-        { password: 'Verifique el usuario y la contraseña e intente de nuevo.' }, 'CREDENCIALES_INVALIDAS');
-    }
-
-    const token = await crearSesion(encontrado.id);
-    res.set('Cache-Control', 'no-store');
-    res.setHeader('Set-Cookie', cookieSesion(req, token));
-    res.json({ ok: true, usuario: usuarioPublico(encontrado) });
-  }));
-
-  app.post('/api/auth/logout', ah(async (req, res) => {
-    if (ES_EDGE_SUPABASE) throw new ApiError(405, 'Cierre la sesión con Supabase Auth.');
-    const token = leerCookie(req, SESION_COOKIE);
-    if (token) {
-      await asegurarEsquema();
-      await pool.query('DELETE FROM sesion WHERE token_hash = $1', [hashToken(token)]);
-    }
-    res.setHeader('Set-Cookie', cookieSesion(req, '', 0));
-    res.json({ ok: true });
-  }));
-
-  app.get('/api/auth/sesion', ah(async (req, res) => {
-    await asegurarEsquema();
-    const usuario = await usuarioDeSesion(req);
-    if (!usuario) {
-      throw new ApiError(401, 'No hay una sesión iniciada.', {}, 'NO_AUTENTICADO');
-    }
-    res.json({ ok: true, usuario: usuarioPublico(usuario) });
-  }));
-
-  // A partir de aquí toda la API exige sesión válida.
-  app.use('/api', ah(async (req, res, next) => {
-    await asegurarEsquema();
-    const usuario = await usuarioDeSesion(req);
-    if (!usuario) {
+  // La función de Supabase verifica el token antes de pasar la solicitud a Express.
+  app.use(['/api', '/uploads'], ah(async (req, _res, next) => {
+    if (!req.usuarioSupabase) {
       throw new ApiError(401, 'Sesión expirada o no iniciada. Inicie sesión nuevamente.',
         {}, 'NO_AUTENTICADO');
     }
-    req.usuario = usuario;
+    await asegurarEsquema();
+    req.usuario = req.usuarioSupabase;
     next();
   }));
+
+  // Una evaluación puede incluir dos archivos de 5 MB codificados en base64.
+  app.use(express.json({ limit: '15mb' }));
+  app.get('/api/auth/sesion', (req, res) => {
+    const { id, email, nombre, rol } = req.usuario;
+    res.json({ ok: true, usuario: { id, email, nombre, rol } });
+  });
 
   /* ------------------------------ Catálogos ------------------------------ */
   app.get('/api/dominios', ah(async (req, res) => {
@@ -2247,64 +2040,18 @@ function createApp() {
     });
   }));
 
-  /* ------------------------------ Estáticos ------------------------------ */
-  const RECURSOS_PUBLICOS = new Set([
-    '/login', '/login.html', '/conexion.js', '/login.js', '/tema.js', '/styles.css', '/logo.jpeg', '/favicon.ico',
-  ]);
-
-  // Distingue la primera solicitud remota de las pruebas del propio servidor.
-  const accesosRemotos = new Set();
-  app.get(['/login', '/login.html'], (req, res, next) => {
-    const { localAddress, remoteAddress } = req.socket;
-    if (req.method === 'GET' && localAddress && remoteAddress && remoteAddress !== localAddress
-        && !remoteAddress.startsWith('127.') && remoteAddress !== '::1' && !accesosRemotos.has(localAddress)) {
-      res.once('finish', () => {
-        if (![200, 304].includes(res.statusCode) || accesosRemotos.has(localAddress)) return;
-        accesosRemotos.add(localAddress);
-        console.log(`Acceso remoto por ${localAddress} · Se atendió una solicitud de la página de inicio de sesión.`);
-      });
-    }
-    next();
-  });
-
-  // Las páginas y las evidencias requieren sesión; el login y sus recursos no.
-  app.use(ah(async (req, res, next) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-    if (req.path.startsWith('/api')) return next();
-    if (RECURSOS_PUBLICOS.has(req.path)) return next();
-    await asegurarEsquema();
-    const usuario = await usuarioDeSesion(req);
-    if (!usuario) {
-      if (ES_EDGE_SUPABASE) throw new ApiError(401, 'Sesión expirada o no iniciada.', {}, 'NO_AUTENTICADO');
-      return res.redirect('/login.html');
-    }
-    next();
+  app.get('/uploads/:archivo', ah(async (req, res) => {
+    const { rows: [archivo] } = await pool.query(
+      'SELECT nombre_original, contenido FROM evidencia_adjunto WHERE archivo = $1', [req.params.archivo]
+    );
+    if (!archivo) throw new ApiError(404, 'La evidencia no está disponible.');
+    res.set('Cache-Control', 'private, no-store');
+    res.attachment(archivo.nombre_original);
+    res.type('application/octet-stream').send(archivo.contenido);
   }));
 
-  if (EVIDENCIAS_EN_POSTGRES) {
-    app.get('/uploads/:archivo', ah(async (req, res, next) => {
-      const { rows } = await pool.query(
-        'SELECT nombre_original, contenido FROM evidencia_adjunto WHERE archivo = $1', [req.params.archivo]
-      );
-      if (!rows.length) {
-        if (ES_EDGE_SUPABASE) throw new ApiError(404, 'La evidencia no está disponible.');
-        return next();
-      }
-      res.set('Cache-Control', 'private, no-store');
-      res.attachment(rows[0].nombre_original);
-      res.type('application/octet-stream').send(rows[0].contenido);
-    }));
-  }
-
-  app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '1d' }));
-  app.use(express.static(path.join(__dirname, 'public'), { index: false, extensions: ['html'] }));
-
-  app.use('/api', (req, res) => {
+  app.use((_req, res) => {
     res.status(404).json({ error: 'Ruta de API no encontrada.' });
-  });
-
-  app.get('*', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
   });
 
   /* --------------------------- Manejo de errores -------------------------- */
@@ -2506,70 +2253,3 @@ function conclusionTecnica(audit, kpis, secciones) {
 }
 
 module.exports = { createApp, pool, ApiError, severidadEsperada, isMeaningfulText };
-
-/* ----------------------------------------------------------------------------
- * Arranque
- * -------------------------------------------------------------------------- */
-function mostrarAccesos({ address, port }) {
-  const todas = address === '0.0.0.0';
-  const local = todas || address === '127.0.0.1' ? 'localhost' : address;
-  const host = local.includes(':') ? `[${local}]` : local;
-  console.log(`Auditoría COBIT 2019 en http://${host}:${port}`);
-  if (!todas) return;
-
-  let interfaces;
-  try {
-    interfaces = os.networkInterfaces();
-  } catch (error) {
-    console.warn('No se pudieron consultar las direcciones de red.', error.message);
-    return;
-  }
-
-  for (const [nombre, direcciones] of Object.entries(interfaces)) {
-    const tailscale = /^tailscale/i.test(nombre);
-    if (/^(docker\d+|br-[0-9a-f]+|veth[0-9a-f]+)$/i.test(nombre)) continue;
-    for (const red of direcciones || []) {
-      if (red.internal || (red.family !== 'IPv4' && red.family !== 4)) continue;
-      const url = `http://${red.address}:${port}`;
-      console.log(tailscale ? `  Tailscale → ${url}` : `  Red local (${nombre}) → ${url}`);
-      comprobarAcceso(url);
-    }
-  }
-}
-
-async function comprobarAcceso(url) {
-  // Prueba el servidor en la IP del propio equipo. Los permisos de otros dispositivos pueden variar.
-  try {
-    const respuesta = await fetch(`${url}/login.html`, {
-      signal: AbortSignal.timeout(4000), redirect: 'error',
-    });
-    if (!respuesta.ok || !(await respuesta.text()).includes('id="login-form"')) {
-      throw new Error('No se recibió el formulario de inicio de sesión.');
-    }
-    console.log(`Inicio de sesión verificado en ${url} desde esta computadora.`);
-  } catch (error) {
-    console.warn(`No se pudo verificar ${url} desde esta computadora.`, error.message);
-  }
-}
-
-if (require.main === module) {
-  if (ALOJAMIENTO_PUBLICO && (!process.env.DATABASE_URL || ADMIN_PASSWORD.trim().length < 16)) {
-    console.error('Configure DATABASE_URL y una ADMIN_PASSWORD privada de al menos 16 caracteres.');
-    process.exit(1);
-  }
-
-  const app = createApp();
-  asegurarEsquema()
-    .then(() => console.log('Tablas de autenticación y auditoría verificadas.'))
-    .catch((error) => {
-      console.error('No se pudo preparar el esquema:', error.message);
-      if (ALOJAMIENTO_PUBLICO) process.exit(1);
-    });
-  const server = app.listen(PORT, HOST, () => mostrarAccesos(server.address()));
-  const shutdown = () => {
-    server.close(() => pool.end().then(() => process.exit(0)));
-  };
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
-}
-

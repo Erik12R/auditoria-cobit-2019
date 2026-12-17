@@ -17,48 +17,15 @@ if errorlevel 1 (
 
 if not exist ".env" (
   copy ".env.example" ".env" >nul
-)
-
-findstr /I /R /C:"^DATABASE_URL=.*CAMBIA_ESTA_CLAVE" ".env" >nul
-if not errorlevel 1 (
-  echo.
-  echo ============================================================
-  echo  CONFIGURACION INICIAL
-  echo.
-  echo  En el Bloc de notas reemplace CAMBIA_ESTA_CLAVE por la
-  echo  contrasena real del usuario postgres de PostgreSQL.
-  echo  Guarde con Ctrl+S y cierre el Bloc de notas.
-  echo ============================================================
-  echo.
+  echo Configure SUPABASE_URL y una clave publica de Supabase en el archivo .env.
   start "" notepad ".env"
-  echo.
-  echo Cuando haya guardado y cerrado el Bloc de notas, pulse una tecla...
-  pause >nul
-  findstr /I /R /C:"^DATABASE_URL=.*CAMBIA_ESTA_CLAVE" ".env" >nul
-  if not errorlevel 1 (
-    echo.
-    echo [ERROR] No se reemplazo la contrasena en el archivo .env.
-    echo Vuelva a ejecutar este archivo cuando la haya guardado.
-    pause
-    exit /b 1
-  )
+  pause
 )
 
 if not exist "node_modules" (
   echo Instalando dependencias, espere...
-  call npm install
+  call npm ci --omit=dev
   if errorlevel 1 ( pause & exit /b 1 )
-)
-
-echo.
-echo Preparando la base de datos PostgreSQL...
-node scripts\preparar-base.js
-if errorlevel 1 (
-  echo.
-  echo [ERROR] No se pudo preparar la base de datos.
-  echo Revise el mensaje anterior y corrija el archivo .env.
-  pause
-  exit /b 1
 )
 
 echo.

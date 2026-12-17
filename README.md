@@ -2,7 +2,7 @@
 
 Aplicación web completa para planificar, registrar y reportar auditorías de TI basadas en **COBIT 2019**. Incluye evaluación de capacidad de los **40 objetivos** de gobierno y gestión, hallazgos con matriz de riesgo, recomendaciones, planes de acción, cronograma, indicadores en tiempo real e informes ejecutivo y técnico.
 
-La persistencia es **real, en PostgreSQL**. No se usa `localStorage` ni `sessionStorage` para datos de auditoría (solo se guarda la preferencia visual del tema y la última auditoría abierta).
+**Supabase** gestiona el inicio de sesión y guarda las auditorías, las evidencias y el historial. La web publicada en GitHub Pages y la web iniciada desde la red local usan el mismo proyecto de Supabase.
 
 ---
 
@@ -11,13 +11,13 @@ La persistencia es **real, en PostgreSQL**. No se usa `localStorage` ni `session
 | Capa | Tecnología |
 |---|---|
 | Frontend | HTML5 semántico, CSS3 (Grid/Flexbox, variables, transiciones), JavaScript ES6+ con `fetch`/`async-await` |
-| Backend | Node.js + Express 4 |
-| Base de datos | PostgreSQL 14+ (probado con PostgreSQL 16–19) |
+| Backend | Supabase Edge Functions con Express 4 |
+| Base de datos | PostgreSQL alojado en Supabase |
 | Pruebas | `node:test` + `embedded-postgres` (PostgreSQL real y efímero) |
 
 ## Funcionalidades
 
-- **Inicio de sesión obligatorio:** la aplicación solo se abre después de autenticarse; usuarios y sesiones viven en PostgreSQL y la sesión se guarda en una cookie `HttpOnly`.
+- **Inicio de sesión con correo y contraseña:** Supabase Auth valida la cuenta y la API valida su sesión para cada operación.
 - **5 dominios COBIT 2019** → 40 objetivos: EDM (5), APO (14), BAI (11), DSS (6), MEA (4).
 - Selección en cascada: al elegir un dominio, el formulario muestra únicamente sus objetivos.
 - **Auditoría guiada:** el código `AUD-AAAA-NNN` se genera automáticamente; se registran nombres, apellidos y cédula del auditor líder (validación real del dígito verificador ecuatoriano).
@@ -60,115 +60,43 @@ Al elegir una empresa, el formulario muestra el RUC del catálogo y la API compr
 
 Revise el contrato y marque personalmente la casilla de tratamiento de datos. El servidor registra el texto vigente, su versión, la cuenta autenticada y la fecha. Los cambios en el contenido requieren una nueva aceptación. Abra **Informes → Contrato de auditoría** y pulse **Imprimir contrato / PDF**. El documento en A4 incluye lugar y fecha, datos del representante y líneas de firma para ambas partes. La plantilla y el registro de aceptación no acreditan por sí solos la firma de las partes. Para un encargo real, revise las condiciones con la organización y tenga en cuenta las [orientaciones de la Superintendencia de Protección de Datos Personales](https://www.spdp.gob.ec/docs/consultas-absueltas/2025-2/oficio-n-spdp-ird-2025-0090-o/).
 
-Al reiniciar el servidor se aplica automáticamente `migrations/001-alcance-contrato.sql`. Los registros anteriores mantienen el alcance integral y la aceptación queda pendiente. Abra el contrato desde Informes para completarlo. No ejecute `database.sql` sobre una base que contenga información que desee conservar, porque recrea las tablas.
-
 Para crear una auditoría por API, envíe `tipo_auditoria` (`diagnostico`, `itgc`, `seguridad`, `cumplimiento`, `gobierno` o `integral`), `empresa_ruc` como texto y `acepta_datos` como booleano verdadero, junto con los demás datos de la auditoría. Si se omiten `objetivos_alcance` o `fecha_fin`, se toman los objetivos propuestos o el fin mínimo respectivamente.
 
-## Requisitos
+## Configuración y publicación
 
-- **Node.js 18 o superior** (desarrollado y probado con Node 22).
-- **PostgreSQL 14 o superior** en ejecución.
-- Opcional: Docker para levantar PostgreSQL con un solo comando.
+1. En un proyecto nuevo, ejecuta [supabase.sql](supabase.sql) en **SQL Editor**. En un proyecto donde el esquema ya está instalado, pasa al siguiente paso.
+2. En **Authentication → Users**, crea o confirma las cuentas con correo y contraseña. Desactiva **Allow new users to sign up** en la configuración de Auth.
+3. Copia [`.env.example`](.env.example) a `.env`. Completa `SUPABASE_URL` y una clave pública, `SUPABASE_PUBLISHABLE_KEY` o `SUPABASE_ANON_KEY`. Ejecuta `npm run configurar:supabase` para generar `supabase-publicacion.json`.
+4. Con Node.js 22 o superior, ejecuta `npm ci --omit=dev`. Inicia sesión con `npx supabase@3.4.0 login` y ejecuta `npm run publicar:supabase` para empaquetar, desplegar y verificar la API. [Guía de Edge Functions](https://supabase.com/docs/guides/functions/deploy)
+5. Sube los cambios de la web a la rama `main`. GitHub Pages sirve la web desde la raíz del repositorio. [Abrir Auditoría COBIT 2019](https://erik12r.github.io/auditoria-cobit-2019/)
 
-## Inicio rápido en Windows
+El navegador usa la clave pública. La función `cobit` recibe de Supabase su conexión privada mediante `SUPABASE_DB_URL`. [Variables de Edge Functions](https://supabase.com/docs/guides/functions/secrets)
 
-1. Doble clic en `iniciar.bat`.
-2. La primera vez se abre el Bloc de notas con `.env`: reemplace `CAMBIA_ESTA_CLAVE` por la contraseña real del usuario `postgres` de PostgreSQL, guarde con `Ctrl+S` y cierre.
-3. El lanzador crea la base `auditoria_cobit`, aplica `database.sql` si hace falta y arranca el servidor.
-4. Se abre el navegador en <http://localhost:3000>.
+## Abrir desde el equipo, la red local o Tailscale
 
-No existe modo demo ni base temporal: **todos los datos se guardan en PostgreSQL**. El lanzador detecta el runtime portable de este equipo o, en su defecto, usa el Node instalado en el sistema.
+Ejecuta `npm start` o abre `iniciar.bat` en Windows. El servidor web usa el proyecto configurado en `.env` y muestra el enlace local y las IP disponibles. Usa `HOST=127.0.0.1` para limitar la escucha a tu equipo o `HOST=0.0.0.0` para abrir el enlace desde otros dispositivos.
 
-## Puesta en marcha
-
-### 1. PostgreSQL en ejecución
-
-La aplicación usa la instancia local (por defecto `localhost:5432`). Basta con que el servicio de PostgreSQL esté iniciado y que el usuario indicado en `.env` tenga permiso para crear bases de datos (el usuario `postgres` lo tiene).
-
-Si prefiere levantar una instancia con Docker:
-
-```bash
-docker compose up -d
-```
-
-El contenedor crea la base `auditoria_cobit` y aplica `database.sql` la primera vez. Si el puerto `5432` ya está ocupado, cambie el mapeo en `docker-compose.yml` y ajuste `DATABASE_URL`.
-
-También puede crear la base y cargar el esquema manualmente con pgAdmin o `psql`. No es obligatorio: `iniciar.bat` crea la base y aplica `database.sql` automáticamente cuando todavía no existen.
-
-### 2. Contraseña de PostgreSQL
-
-La primera ejecución crea `.env` a partir de `.env.example` y abre el Bloc de notas:
-
-```env
-DATABASE_URL=postgres://postgres:CLAVE@localhost:5432/auditoria_cobit
-PORT=3000
-```
-
-Reemplace `CLAVE` por la contraseña real y guarde. Si la contraseña contiene `@`, `:` o `/`, escríbala codificada para URL (por ejemplo, `@` se escribe `%40`).
-
-### 3. Arrancar
-
-Doble clic en `iniciar.bat`. El lanzador:
-
-1. Verifica Node.js y las dependencias.
-2. Crea la base `auditoria_cobit` si no existe.
-3. Aplica `database.sql` solo cuando el esquema aún no está creado (nunca borra datos existentes).
-4. Arranca la API y abre <http://localhost:3000>.
-
-Para desarrollo con recarga automática, con Node en el `PATH`:
-
-```bash
-npm run dev
-```
-
-Si usaba `npm start` y se actualizó el servidor, deténgalo con Ctrl+C antes de iniciar la nueva versión. Recargue la página con Ctrl+Mayús+R. Si el proceso anterior sigue activo, **Eliminados** permite reactivar registros de los últimos 500 movimientos y muestra un aviso hasta que reinicie el servidor y pulse **Actualizar**.
-
-Para preparar la base sin arrancar la interfaz:
-
-```bash
-npm run preparar-base
-```
+Con Tailscale puedes abrir el enlace por la IP de la VPN. `npm run publicar:tailscale` publica además un enlace HTTPS temporal con Funnel. Mantén la terminal abierta mientras quieras ofrecer ese enlace.
 
 ## Pruebas
 
 ```bash
+npm ci
 npm test
 ```
 
-La suite levanta un **PostgreSQL embebido** en un puerto temporal, aplica `database.sql` y ejecuta las pruebas de integración contra la API real. Cubre autenticación (login, sesión, logout y bloqueo sin sesión), catálogos, validaciones de empresa/cédula/fechas, matriz de riesgo, duplicados, cronograma obligatorio y en días hábiles, evidencia adjunta, avance derivado, KPIs, informes, eliminación lógica, restauración e historial.
-
-Las pruebas usan un PostgreSQL embebido temporal, una carpeta de `uploads` temporal y no afectan la base real de la aplicación.
+La suite usa una base temporal y aislada con el esquema de Supabase, y simula la identidad que Supabase Auth entrega a la API. Las pruebas se ejecutan sin usar los datos de tu proyecto.
 
 ## Estructura del proyecto
 
-```text
-auditoria-cobit-2019/
-├── database.sql            # Esquema completo, restricciones, triggers y seed COBIT
-├── server.js               # API REST, validaciones de negocio e informes
-├── migrations/001-alcance-contrato.sql  # Actualización de auditorías existentes
-├── lib/
-│   └── empresas.js         # Acceso al catálogo compartido
-├── public/
-│   ├── alcance.js          # Tipos, selección, plazos y contrato
-│   ├── calendario.js       # Días hábiles de Ecuador, compartido con la API
-│   ├── index.html          # Dashboard semántico
-│   ├── login.html          # Pantalla de inicio de sesión
-│   ├── login.js            # Lógica del formulario de acceso
-│   ├── logo.jpeg           # Logotipo de la aplicación
-│   ├── styles.css          # Tema claro/oscuro y diseño responsive
-│   └── app.js              # Lógica del frontend (Vanilla JS)
-├── uploads/                # Evidencias adjuntas (se crea en ejecución y no se versiona)
-├── scripts/
-│   ├── preparar-base.js     # Crea la base y aplica el esquema si falta
-│   └── crear-usuario.js     # Crea o restablece usuarios de acceso
-├── test/
-│   └── api.test.js          # Pruebas del calendario y de la API con PostgreSQL
-├── iniciar.bat              # Lanzador de Windows (base real)
-├── .env.example
-├── docker-compose.yml
-├── package.json
-└── README.md
-```
+| Ruta | Función |
+|---|---|
+| `public/` | Pantallas, calendario, estilos e informes Excel |
+| `server.js` | Validaciones, consultas e informes de la API |
+| `supabase/functions/cobit/` | Función desplegada y verificación de sesiones |
+| `supabase.sql` | Esquema inicial, reglas y catálogo COBIT |
+| `scripts/servir.js` | Servidor web para el equipo y la red local |
+| `scripts/publicar-supabase.js` | Empaquetado y despliegue de la función |
 
 ## Modelo de datos
 
@@ -183,6 +111,7 @@ auditoria-cobit-2019/
 | `plan_accion` | Plan de acción del hallazgo (1:1) |
 | `actividad_cronograma` | Actividades planificadas de la auditoría |
 | `historial` | Bitácora de cambios con entidad, acción, actor y fecha/hora |
+| `evidencia_adjunto` | Contenido de los archivos adjuntos de las evaluaciones |
 
 Restricciones destacadas:
 
@@ -216,92 +145,6 @@ El cronograma agrupa los feriados con sus extensiones y fines de semana contiguo
 
 Las fechas se calculan localmente con el [calendario nacional 2025–2030](https://www.produccion.gob.ec/wp-content/uploads/2026/11/Calendario-feriados-nacionales-2025-2030-1.pdf) como referencia. En otros años se proyectan las reglas habituales. No se incluyen feriados cantonales ni provinciales. Las suspensiones extraordinarias se mantienen en `extraordinarios` de `public/calendario.js`. Se incluye el jueves 17 de abril de 2025 según el [Decreto 598](https://www.registroficial.gob.ec/quinto-suplemento-al-registro-oficial-no-19-2/). Para 2026 se incluyeron los decretos [249](https://asobanca.org.ec/wp-content/uploads/2025/12/Decreto_Ejecutivo_No._249.pdf), [354](https://www.registroficial.gob.ec/tercer-suplemento-no-258/) y [507](https://esacc.corteconstitucional.gob.ec/storage/api/v1/10_DWL_FL/eyJjYXJwZXRhIjoicm8iLCJ1dWlkIjoiZDZlNzE1YzgtODBmNy00ODgwLWI2MzktZmY0NTFmZGY3YWRmLnBkZiJ9#page=7). Después de actualizar las fechas, reinicie Node y recargue el navegador.
 
-## Acceso y usuarios
-
-Al abrir <http://localhost:3000> la aplicación redirige a `/login.html`. El primer arranque crea automáticamente el usuario administrador:
-
-- **Usuario:** `admin`
-- **Contraseña:** `Admin123!`
-
-Puede cambiar esas credenciales iniciales con las variables `ADMIN_USER` y `ADMIN_PASSWORD` del `.env` **antes del primer arranque**. Para crear más usuarios o restablecer una contraseña:
-
-```bash
-npm run usuario -- <usuario> <contraseña> [nombre] [Administrador|Auditor]
-```
-
-Ejemplo:
-
-```bash
-npm run usuario -- jperez ClaveSegura2026 "Juan Pérez" Auditor
-```
-
-Las sesiones duran 8 horas, se guardan en la tabla `sesion` (solo el hash del token) y se eliminan al cerrar sesión. Sin sesión, la API responde `401 NO_AUTENTICADO` y las páginas redirigen al login.
-
-## GitHub Pages con la API de Supabase
-
-En esta modalidad la web usa la URL y una clave pública de Supabase. El acceso usa correo y contraseña de **Supabase Auth**. La función `cobit` valida la sesión y ejecuta las operaciones de auditoría en PostgreSQL. [Inicio de sesión con contraseña](https://supabase.com/docs/guides/auth/passwords) · [Variables de las Edge Functions](https://supabase.com/docs/guides/functions/secrets)
-
-1. En el **SQL Editor** de un proyecto nuevo, ejecuta [supabase.sql](supabase.sql). Si el esquema ya está instalado, pasa al siguiente paso.
-2. En **Authentication → Users**, crea o confirma las cuentas de los auditores con correo y contraseña. En la configuración de Auth, desactiva **Allow new users to sign up** para que el acceso quede reservado a las cuentas que administres. [Configuración de Supabase Auth](https://supabase.com/docs/guides/auth/general-configuration)
-3. Completa `SUPABASE_URL` en el `.env` privado con la **Project URL** de **Connect**. Copia la clave **anon** en `SUPABASE_ANON_KEY` o la **Publishable key** en `SUPABASE_PUBLISHABLE_KEY`. Deja vacía la otra variable y ejecuta `npm run configurar:supabase`.
-4. Inicia sesión en la [CLI de Supabase](https://supabase.com/docs/guides/functions/deploy) con `npx supabase@3.4.0 login` y ejecuta `npm run publicar:supabase`. Este comando empaqueta la API, despliega la función en el proyecto configurado y verifica su conexión a PostgreSQL. Úsalo también al actualizar el servidor.
-5. En GitHub Desktop confirma los cambios del proyecto, incluido `supabase-publicacion.json`, y pulsa **Push origin**. Abre [la aplicación](https://erik12r.github.io/auditoria-cobit-2019/) e inicia sesión con el correo y la contraseña registrados en Supabase Auth.
-
-GitHub Pages publica la URL y la clave pública desde `supabase-publicacion.json`. La contraseña de PostgreSQL y las claves `service_role` o `sb_secret_` se mantienen privadas. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
-
-## Express con conexión directa a PostgreSQL de Supabase
-
-1. En Supabase abre **SQL Editor → New query**, pega el contenido completo de [supabase.sql](supabase.sql) y pulsa **Run**. Usa un proyecto nuevo para la aplicación. El archivo crea tablas, validaciones, catálogo COBIT y almacenamiento de evidencias en una transacción sin borrar registros.
-2. En **Connect → Session pooler**, copia la cadena PostgreSQL del proyecto con el puerto 5432. Reemplaza `[YOUR-PASSWORD]` por tu contraseña de PostgreSQL. Si incluye caracteres reservados como `@` o `#`, codifica solo la contraseña para la URL. Añade `sslmode=require` a la cadena.
-3. Actualiza `DATABASE_URL` en tu `.env` privado siguiendo el [ejemplo de conexión directa](.env.supabase-postgres.example). Activa `EVIDENCIAS_EN_POSTGRES=true` y establece `ADMIN_PASSWORD` antes del primer inicio. Express conserva su propio inicio de sesión y usa la conexión PostgreSQL desde el servidor.
-4. Para verificar el esquema ejecuta `npm run preparar-base`. Después inicia con `npm start` para uso local o con `npm run publicar:tailscale` para el enlace público de GitHub Pages. En Supabase, ese comando usa la base configurada en `DATABASE_URL`.
-
-El esquema nuevo empieza sin auditorías anteriores. Cambiar `DATABASE_URL` conecta la aplicación a otra base y requiere una migración aparte si deseas trasladar los registros existentes. [Conexiones a PostgreSQL de Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)
-
-## Usar la aplicación desde GitHub Pages con Tailscale
-
-El [enlace del proyecto](https://erik12r.github.io/auditoria-cobit-2019/) lleva al inicio de sesión HTTPS de la aplicación. GitHub Pages sirve la entrada. Node.js y PostgreSQL se ejecutan en la computadora anfitriona.
-
-1. Conecta Tailscale e inicia PostgreSQL en la computadora que aloja el proyecto. Ejecuta `npm run publicar:tailscale` desde la carpeta del proyecto. Si Tailscale muestra una autorización para habilitar Funnel, complétala con tu cuenta.
-2. Cuando el comando verifique el acceso HTTPS, actualizará `publicacion.json` con el enlace. En **GitHub Desktop**, confirma el cambio y pulsa **Push origin**. En **Settings → Pages**, la fuente debe ser **main** y **/(root)**.
-3. Abre el enlace de GitHub Pages para probar el inicio de sesión. Con PostgreSQL local, el comando prepara la base independiente `auditoria_cobit_publica`. Con Supabase, usa el proyecto indicado en `.env`. El comando informa dónde se encuentra la contraseña inicial. Para invitar a otras personas, crea cuentas de auditor en esa base.
-
-La computadora y el comando deben seguir activos mientras la aplicación esté disponible para los invitados. Con **Ctrl+C** termina el servidor y la publicación de Funnel. [Documentación de Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel)
-
-## Publicar desde GitHub
-
-El archivo `render.yaml` despliega Express como un servicio web de Render conectado a una base PostgreSQL administrada. El enlace público de Render abre el inicio de sesión y sirve la interfaz y la API desde el mismo dominio.
-
-1. En Neon, crea un proyecto PostgreSQL independiente y copia la URL de conexión directa con SSL (sin el pooler). Mantén la URL en las variables privadas del alojamiento.
-2. Abre [Deploy to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FErik12R%2Fauditoria-cobit-2019). Conecta la cuenta de GitHub con acceso al repositorio `Erik12R/auditoria-cobit-2019`. Si es privado, autoriza a Render a leer ese repositorio.
-3. Coloca la URL de PostgreSQL en `DATABASE_URL`. El primer arranque crea el esquema si la base está vacía. Los siguientes arranques conservan las auditorías.
-4. Cuando el servicio esté activo, abre su URL `onrender.com`. Entra con el usuario `admin` y el valor que Render generó para `ADMIN_PASSWORD` en **Environment**.
-
-El despliegue usa una base independiente. Para invitar a otras personas, crea cuentas de auditor con `npm run usuario` configurando antes `DATABASE_URL` de esa misma base en tu terminal. Las evidencias nuevas se almacenan en PostgreSQL para que persistan entre reinicios.
-
-El servicio web gratuito de Render puede tardar en abrir tras un periodo sin visitas. La base y las evidencias comparten el límite del plan PostgreSQL que elijas. [Límites de Render](https://render.com/docs/free) · [Planes de Neon](https://neon.com/docs/introduction/plans)
-
-## Acceso desde otros equipos (red local o Tailscale)
-
-Con `HOST=0.0.0.0` y `PORT=3000`, la misma aplicación atiende por Wi-Fi y Tailscale. Mantenga la computadora encendida y el servidor en ejecución.
-
-1. Conecte los dos dispositivos a la misma Wi-Fi o a la misma red de Tailscale. El dispositivo debe tener permiso para acceder al puerto TCP 3000 de la computadora.
-2. Ejecute `npm start` en la carpeta del proyecto. La consola separa las direcciones de acceso. Por ejemplo,
-
-   ```text
-   Auditoría COBIT 2019 en http://localhost:3000
-     Red local (wlp0s20f3) → http://192.168.1.45:3000
-     Tailscale → http://100.86.165.43:3000
-   ```
-
-3. Desde el navegador del otro dispositivo, abra la dirección de **Tailscale** para acceder desde otra red o con datos móviles. Si ambos dispositivos comparten Wi-Fi, también puede usar la dirección de **Red local**. Inicie sesión con su usuario de la aplicación.
-
-Al arrancar, el servidor comprueba el formulario de inicio de sesión desde la propia computadora en cada IP anunciada. Si cambia de Wi-Fi, reinicie el servidor para consultar la IP actual. Las IP del ejemplo pueden ser distintas de las suyas.
-
-Para comprobar el acceso desde otro dispositivo, añada `/login.html` a la dirección y ábrala en su navegador. Al atender la primera solicitud externa en cada dirección, la consola indica **Acceso remoto**. Confirme que aparece el formulario. Si solo abre en la computadora, revise si la red permite conexiones entre equipos y si el firewall admite el puerto de la aplicación. Si activó Tailscale después de iniciar el servidor, consulte la IP con `tailscale ip -4` y añada el puerto al final.
-
-Si el enlace de Tailscale falla, revise que ambos dispositivos estén conectados, que las reglas de acceso de Tailscale permitan el puerto de la aplicación y que el firewall de la computadora acepte ese tráfico en la interfaz de Tailscale. No necesita abrir puertos en el router ni publicar PostgreSQL. Para limitar el acceso a la propia computadora, configure `HOST=127.0.0.1` y reinicie el servidor.
-
 ## Interfaz
 
 El panel usa un *app shell* de dos zonas: barra lateral fija (marca, navegación por secciones, usuario de la sesión, estado de la API y cierre de sesión) y área principal con cabecera (auditoría activa, estado, «Nueva auditoría» y cambio de tema), vistas y pie de página.
@@ -315,9 +158,7 @@ El panel usa un *app shell* de dos zonas: barra lateral fija (marca, navegación
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `POST` | `/api/auth/login` | Inicia sesión y emite la cookie de sesión |
-| `POST` | `/api/auth/logout` | Cierra la sesión activa |
-| `GET` | `/api/auth/sesion` | Devuelve el usuario de la sesión actual |
+| `GET` | `/api/auth/sesion` | Cuenta identificada por el token de Supabase Auth |
 | `GET` | `/api/health` | Estado del servicio y conexión a la base |
 | `GET` | `/api/dominios` | Catálogo de dominios |
 | `GET` | `/api/objetivos?dominio=DSS` | Catálogo de objetivos (filtrable) |
@@ -361,6 +202,4 @@ Códigos HTTP usados: `400` JSON inválido, `404` no encontrado, `409` duplicado
 ## Notas
 
 - COBIT 2019 es una marca de ISACA. Esta aplicación es una herramienta de apoyo y no sustituye la guía oficial.
-- El tema claro/oscuro y la última auditoría abierta se recuerdan en el navegador; **los datos de auditoría viven exclusivamente en PostgreSQL**.
-- Las evidencias adjuntas se guardan en `uploads/` (ignorada por Git). Puede cambiar la ruta con la variable `UPLOADS_DIR` del archivo `.env`.
-- El acceso se protege con cookie de sesión `HttpOnly`; las contraseñas se almacenan como hash `scrypt` con sal única, nunca en texto plano.
+- El navegador recuerda la última auditoría abierta y el tema visual. Los datos de auditoría se almacenan en Supabase.

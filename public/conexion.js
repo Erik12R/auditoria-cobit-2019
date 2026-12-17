@@ -1,13 +1,14 @@
 'use strict';
 
 (() => {
-  const publica = new URL(document.currentScript.src).pathname.endsWith('/public/conexion.js');
+  const ejecutable = new URL(document.currentScript.src);
+  const usaPages = ejecutable.pathname.endsWith('/public/conexion.js');
   const claveSesion = 'cobit-auth-supabase';
   let configuracion;
   let renovacion;
 
   async function cargar() {
-    const respuesta = await fetch('../supabase-publicacion.json', { cache: 'no-store' });
+    const respuesta = await fetch(new URL('../supabase-publicacion.json', ejecutable), { cache: 'no-store' });
     if (respuesta.ok) {
       const { url, clave } = await respuesta.json();
       if (/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) && typeof clave === 'string' && clave) {
@@ -75,43 +76,38 @@
   }
 
   window.conexionCOBIT = {
-    publica,
-    inicio: publica ? './index.html' : '/',
-    login: publica ? './login.html' : '/login.html',
+    inicio: './index.html',
+    login: './login.html',
     async solicitar(ruta, opciones = {}) {
-      if (!publica) return fetch(ruta, opciones);
-      const { url, clave } = await obtenerConfiguracion();
       const headers = new Headers(opciones.headers);
-      headers.set('apikey', clave);
       const token = await tokenActivo();
       if (token) headers.set('Authorization', 'Bearer ' + token);
-      return fetch(url + '/functions/v1/cobit' + ruta, {
+      let destino = ruta;
+      if (usaPages) {
+        const { url, clave } = await obtenerConfiguracion();
+        headers.set('apikey', clave);
+        destino = url + '/functions/v1/cobit' + ruta;
+      }
+      return fetch(destino, {
         ...opciones, headers, credentials: 'omit', redirect: 'error',
       });
     },
-    async iniciarSesion(identificador, password) {
-      const respuesta = publica
-        ? await auth('token?grant_type=password', { cuerpo: { email: identificador, password } })
-        : await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ usuario: identificador, password }),
-        });
+    async iniciarSesion(email, password) {
+      const respuesta = await auth('token?grant_type=password', { cuerpo: { email, password } });
       const datos = await respuesta.json().catch(() => ({}));
       if (!respuesta.ok) {
-        if (publica && datos.error_code === 'email_not_confirmed') {
+        if (datos.error_code === 'email_not_confirmed') {
           throw new Error('Confirme su correo electrónico antes de iniciar sesión.');
         }
         if (respuesta.status === 429) throw new Error('Demasiados intentos. Intente en unos minutos.');
-        if (publica && [400, 401].includes(respuesta.status)) {
+        if ([400, 401].includes(respuesta.status)) {
           throw new Error('Correo electrónico o contraseña incorrectos.');
         }
-        throw new Error(!publica && datos.error ? datos.error : 'No fue posible iniciar sesión.');
+        throw new Error('No fue posible iniciar sesión.');
       }
-      if (publica) guardarSesion(datos);
+      guardarSesion(datos);
     },
     async salir() {
-      if (!publica) return fetch('/api/auth/logout', { method: 'POST' });
       try {
         const token = await tokenActivo();
         if (token) await auth('logout?scope=local', { token });
@@ -120,7 +116,7 @@
       }
     },
     cerrarSesion() {
-      if (publica) sessionStorage.removeItem(claveSesion);
+      sessionStorage.removeItem(claveSesion);
     },
   };
 })();

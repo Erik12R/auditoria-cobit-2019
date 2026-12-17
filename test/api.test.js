@@ -10,6 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { Client, Pool } = require('pg');
+const express = require('express');
 
 const PG_PORT = Number(process.env.PG_TEST_PORT || (55500 + Math.floor(Math.random() * 400)));
 let pgServer;
@@ -18,7 +19,9 @@ let baseUrl;
 let pool;
 let poolExterno;
 let appPool;
-let cookie = '';
+const cuenta = { id: '383c9798-ce0d-42b2-b28d-334529502510', email: 'auditor@example.com', nombre: 'Auditor', rol: 'Auditor' };
+const tokenSupabase = 'Bearer sesion-supabase-simulada';
+let autorizacion;
 
 // Fijar el calendario para poder probar Navidad, Año Nuevo y Carnaval sin depender del reloj.
 const { siguienteDiaHabil: habil, feriado } = require('../public/calendario');
@@ -33,7 +36,7 @@ function iso(offsetDias = 0) {
 
 async function api(method, ruta, body, headers = {}) {
   const opts = { method, headers: { ...headers } };
-  if (cookie && !opts.headers.Cookie) opts.headers.Cookie = cookie;
+  if (autorizacion && !opts.headers.Authorization) opts.headers.Authorization = autorizacion;
   if (body !== undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);
@@ -128,17 +131,28 @@ before(async () => {
   const connectionString = `postgres://postgres:postgres@127.0.0.1:${PG_PORT}/auditoria_test`;
   const client = new Client({ connectionString });
   await client.connect();
-  await client.query(fs.readFileSync(path.join(__dirname, '..', 'database.sql'), 'utf8'));
+  await client.query('CREATE ROLE anon; CREATE ROLE authenticated;');
+  await client.query(fs.readFileSync(path.join(__dirname, '..', 'supabase.sql'), 'utf8'));
   await client.end();
 
-  process.env.DATABASE_URL = connectionString;
-  process.env.PORT = '0';
-  process.env.UPLOADS_DIR = path.join(os.tmpdir(), `cobit-uploads-${Date.now()}`);
+  process.env.SUPABASE_DB_URL = connectionString;
   const { createApp, pool: poolInterno } = require('../server');
   appPool = poolInterno;
   appPool.on('error', () => {});
 
-  const app = createApp();
+  const { crearAplicacionWeb } = require('../scripts/servir');
+  const app = express();
+  app.use('/functions/v1/cobit', (req, _res, next) => {
+    if (req.get('Authorization') === tokenSupabase) req.usuarioSupabase = cuenta;
+    next();
+  }, createApp());
+  app.use(crearAplicacionWeb({
+    url: 'https://prueba.supabase.co', clave: 'sb_publishable_prueba',
+  }, (destino, opciones) => {
+    assert.equal(destino.origin, 'https://prueba.supabase.co');
+    assert.equal(opciones.headers.get('apikey'), 'sb_publishable_prueba');
+    return fetch(baseUrl + destino.pathname + destino.search, opciones);
+  }));
   await new Promise((resolve) => {
     httpServer = app.listen(0, '127.0.0.1', resolve);
   });
@@ -154,9 +168,6 @@ after(async () => {
   if (appPool) await appPool.end().catch(() => {});
   if (poolExterno) await poolExterno.end().catch(() => {});
   if (pgServer) await pgServer.stop().catch(() => {});
-  if (process.env.UPLOADS_DIR) {
-    await fs.promises.rm(process.env.UPLOADS_DIR, { recursive: true, force: true }).catch(() => {});
-  }
 });
 
 let auditId;
@@ -188,31 +199,14 @@ test('protege la aplicación con inicio de sesión', async () => {
   const sesionVacia = await api('GET', '/api/auth/sesion');
   assert.equal(sesionVacia.status, 401);
 
-  // Credenciales inválidas.
-  const malaClave = await api('POST', '/api/auth/login', { usuario: 'admin', password: 'incorrecta' });
-  assert.equal(malaClave.status, 401);
-  assert.equal(malaClave.data.code, 'CREDENCIALES_INVALIDAS');
+  assert.equal((await api('GET', '/api/dominios', undefined, {
+    Authorization: 'Bearer token-invalido',
+  })).status, 401);
 
-  // Inicio de sesión correcto con el administrador sembrado.
-  const ingreso = await fetch(`${baseUrl}/api/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ usuario: 'admin', password: 'Admin123!' }),
-  });
-  assert.equal(ingreso.status, 200);
-  const galleta = ingreso.headers.get('set-cookie') || '';
-  assert.match(galleta, /cobit_sesion=/);
-  assert.match(galleta, /HttpOnly/i);
-  const datos = await ingreso.json();
-  assert.equal(datos.usuario.usuario, 'admin');
-  assert.equal(datos.usuario.rol, 'Administrador');
-  cookie = galleta.split(';')[0];
-  assert.ok(cookie.startsWith('cobit_sesion='));
-
-  // Con la cookie de sesión, la API y la aplicación quedan accesibles.
+  autorizacion = tokenSupabase;
   const sesion = await api('GET', '/api/auth/sesion');
   assert.equal(sesion.status, 200);
-  assert.equal(sesion.data.usuario.usuario, 'admin');
+  assert.deepEqual(sesion.data.usuario, cuenta);
 
   const conSesion = await api('GET', '/api/dominios');
   assert.equal(conSesion.status, 200);
@@ -258,8 +252,8 @@ test('health y catálogos COBIT', async () => {
 });
 
 test('sirve la interfaz y responde 404 en rutas de API inexistentes', async () => {
-  const auth = { Cookie: cookie };
-  const home = await fetch(`${baseUrl}/`, { headers: auth });
+  const auth = { Authorization: autorizacion };
+  const home = await fetch(`${baseUrl}/index.html`);
   assert.equal(home.status, 200);
   assert.match(home.headers.get('content-type') || '', /text\/html/);
   const html = await home.text();
@@ -722,7 +716,7 @@ test('registra el historial con autor y fecha', async () => {
 test('valida estructura de error JSON para cuerpos inválidos', async () => {
   const res = await fetch(`${baseUrl}/api/auditorias`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    headers: { 'Content-Type': 'application/json', Authorization: autorizacion },
     body: '{ esto no es json',
   });
   assert.equal(res.status, 400);
@@ -954,18 +948,23 @@ test('la brecha reutiliza el texto, enlace y archivo de la evaluación al crear 
     evidencia_adjunto: { nombre: 'acta.txt', dataUrl: 'data:text/plain;base64,YWN0YQ==' },
   });
   delete payload.hallazgo.evidencia;
-  const archivos = () => fs.readdirSync(process.env.UPLOADS_DIR).length;
-  const antes = archivos();
+  const archivos = async () => (await pool.query('SELECT COUNT(*)::int AS total FROM evidencia_adjunto')).rows[0].total;
+  const antes = await archivos();
   const r = await api('POST', ruta + '/evaluaciones', payload);
   assert.equal(r.status, 201, JSON.stringify(r.data));
-  assert.equal(archivos(), antes + 1);
+  assert.equal(await archivos(), antes + 1);
   assert.ok(r.data.evidencia_archivo);
+  const adjunto = await fetch(baseUrl + r.data.evidencia_archivo, { headers: { Authorization: autorizacion } });
+  assert.equal(adjunto.status, 200);
+  assert.match(adjunto.headers.get('content-disposition'), /acta\.txt/);
+  assert.equal(await adjunto.text(), 'acta');
+  assert.equal((await fetch(baseUrl + r.data.evidencia_archivo)).status, 401);
   delete payload.evidencia_adjunto;
   payload.evidencia = 'El equipo verificó los informes de seguimiento y las firmas de aprobación.';
   payload.evidencia_enlace = 'https://example.org/seguimiento';
   const ed = await api('PUT', '/api/evaluaciones/' + r.data.id, payload);
   assert.equal(ed.status, 200);
-  assert.equal(archivos(), antes + 1);
+  assert.equal(await archivos(), antes + 1);
   assert.equal(ed.data.evidencia, payload.evidencia);
   for (const res of [r, ed]) {
     for (const key of ['evidencia', 'evidencia_enlace', 'evidencia_archivo', 'evidencia_archivo_nombre']) {
@@ -1105,7 +1104,8 @@ test('el contrato conserva la aceptación original y solicita una nueva si cambi
   assert.equal(r.status, 201);
   const ruta = '/api/auditorias/' + r.data.id;
   const contrato = r.data.contrato;
-  assert.equal(contrato.aceptado_por, 'admin');
+  assert.equal(contrato.aceptado_por, cuenta.email);
+  assert.equal(contrato.usuario_id, cuenta.id);
   assert.equal(contrato.acepta_datos, true);
   assert.ok(Date.parse(contrato.aceptado_en));
   assert.match(contrato.texto, /1790010937001/);
@@ -1163,14 +1163,9 @@ test('el alcance rige las evaluaciones, informes, cambios de tipo y reactivacion
   assert.equal((await api('POST', '/api/historial/' + baja.id + '/restaurar')).status, 409);
 });
 
-test('cierra la sesión y bloquea el acceso posterior', async () => {
-  const salir = await api('POST', '/api/auth/logout');
-  assert.equal(salir.status, 200);
-  assert.equal(salir.data.ok, true);
-
-  const cookieVieja = cookie;
-  cookie = '';
-  const bloqueado = await api('GET', '/api/dominios', undefined, { Cookie: cookieVieja });
+test('los endpoints de negocio requieren un token de Supabase', async () => {
+  autorizacion = undefined;
+  const bloqueado = await api('GET', '/api/dominios', undefined, { Cookie: 'cobit_sesion=antigua' });
   assert.equal(bloqueado.status, 401);
   assert.equal(bloqueado.data.code, 'NO_AUTENTICADO');
 });

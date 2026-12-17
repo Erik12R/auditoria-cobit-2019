@@ -5,16 +5,12 @@ test/last-run.log
 server.js.bak
 .DS_Store
 
-# Evidencias cargadas por la aplicación
+# Archivos de instalaciones anteriores
 uploads/
-
-# Credenciales locales del servidor publicado por Tailscale
 .publicacion/
 
 # Variables de entorno privadas
 .env.*
 !.env.example
-!.env.supabase.example
-!.env.supabase-postgres.example
 supabase/.temp/
 supabase/functions/cobit/api.mjs

@@ -1,7 +1,6 @@
 -- Auditoría TI COBIT 2019. Ejecutar en SQL Editor en un proyecto Supabase nuevo.
 -- Esquema inicial sin borrados. Si ya existen las tablas, la transacción falla.
--- Para GitHub Pages, administra las cuentas en Authentication → Users.
--- Con Express, el servidor puede crear su usuario inicial con ADMIN_PASSWORD.
+-- Administra las cuentas en Authentication → Users de Supabase.
 
 BEGIN;
 SET LOCAL search_path = public, pg_catalog;
@@ -285,35 +284,7 @@ CREATE INDEX idx_hist_auditoria ON historial(auditoria_id, fecha_hora DESC);
 CREATE INDEX idx_hist_fecha ON historial(fecha_hora DESC);
 
 -- ----------------------------------------------------------------------------
--- 10. Usuarios y sesiones de acceso
--- ----------------------------------------------------------------------------
-CREATE TABLE usuario (
-    id             BIGSERIAL   PRIMARY KEY,
-    usuario        VARCHAR(40) NOT NULL UNIQUE,
-    nombre         VARCHAR(120) NOT NULL,
-    password_hash  TEXT        NOT NULL,
-    rol            VARCHAR(20) NOT NULL DEFAULT 'Auditor',
-    activo         BOOLEAN     NOT NULL DEFAULT TRUE,
-    creado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT chk_usuario_login CHECK (usuario ~ '^[a-zA-Z0-9._-]{3,40}$'),
-    CONSTRAINT chk_usuario_nombre CHECK (char_length(btrim(nombre)) >= 3),
-    CONSTRAINT chk_usuario_rol CHECK (rol IN ('Administrador','Auditor'))
-);
-
-CREATE TABLE sesion (
-    token_hash  CHAR(64)    PRIMARY KEY,
-    usuario_id  BIGINT      NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
-    creado_en   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    expira_en   TIMESTAMPTZ NOT NULL,
-    ultimo_uso  TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE INDEX idx_sesion_usuario ON sesion(usuario_id);
-CREATE INDEX idx_sesion_expira ON sesion(expira_en);
-
--- ----------------------------------------------------------------------------
--- 11. Funciones y disparadores de integridad temporal
+-- 10. Funciones y disparadores de integridad temporal
 -- ----------------------------------------------------------------------------
 CREATE FUNCTION fn_set_actualizado_en() RETURNS TRIGGER AS $$
 BEGIN
@@ -323,8 +294,6 @@ END;
 $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_auditoria_actualizado BEFORE UPDATE ON auditoria
-FOR EACH ROW EXECUTE FUNCTION fn_set_actualizado_en();
-CREATE TRIGGER trg_usuario_actualizado BEFORE UPDATE ON usuario
 FOR EACH ROW EXECUTE FUNCTION fn_set_actualizado_en();
 CREATE TRIGGER trg_evaluacion_actualizado BEFORE UPDATE ON evaluacion
 FOR EACH ROW EXECUTE FUNCTION fn_set_actualizado_en();
@@ -467,8 +436,6 @@ ALTER TABLE public.recomendacion ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.plan_accion ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.actividad_cronograma ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.historial ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.usuario ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.sesion ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.evidencia_adjunto ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL PRIVILEGES ON TABLE
@@ -481,8 +448,6 @@ REVOKE ALL PRIVILEGES ON TABLE
     public.plan_accion,
     public.actividad_cronograma,
     public.historial,
-    public.usuario,
-    public.sesion,
     public.evidencia_adjunto
 FROM PUBLIC, anon, authenticated;
 
@@ -493,8 +458,7 @@ REVOKE ALL PRIVILEGES ON SEQUENCE
     public.recomendacion_id_seq,
     public.plan_accion_id_seq,
     public.actividad_cronograma_id_seq,
-    public.historial_id_seq,
-    public.usuario_id_seq
+    public.historial_id_seq
 FROM PUBLIC, anon, authenticated;
 
 REVOKE ALL PRIVILEGES ON FUNCTION
