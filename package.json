@@ -12,6 +12,7 @@
     "test": "node --test test/api.test.js",
     "publicar:tailscale": "node scripts/publicar-tailscale.js",
     "configurar:supabase": "node scripts/configurar-supabase.js",
+    "publicar:supabase": "node scripts/publicar-supabase.js",
     "exportar:usuarios": "node scripts/exportar-usuarios.js"
   },
   "keywords": [

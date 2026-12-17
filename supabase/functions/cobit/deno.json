@@ -1,6 +1,6 @@
 {
-  "nodeModulesDir": "auto",
   "imports": {
-    "express": "npm:express@4.22.3"
+    "express": "npm:express@4.22.3",
+    "pg": "npm:pg@8.23.1"
   }
 }

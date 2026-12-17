@@ -17,3 +17,4 @@ uploads/
 !.env.supabase.example
 !.env.supabase-postgres.example
 supabase/.temp/
+supabase/functions/cobit/api.mjs

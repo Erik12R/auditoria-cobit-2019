@@ -1,10 +1,8 @@
-import process from 'node:process';
 import { timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import express from 'express';
+import api from './api.mjs';
 
-process.env.COBIT_SUPABASE_EDGE = 'true';
-const { default: api } = await import('../../../server.js');
 const app = express();
 app.disable('x-powered-by');
 
