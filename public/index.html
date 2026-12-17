@@ -12,7 +12,7 @@
   <link rel="icon" type="image/jpeg" href="logo.jpeg">
   <script src="tema.js?v=bootstrap"></script>
   <link rel="stylesheet" href="vendor/bootstrap-5.3.9/bootstrap.min.css">
-  <link rel="stylesheet" href="styles.css?v=bootstrap">
+  <link rel="stylesheet" href="styles.css?v=confirmaciones">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -1228,12 +1228,28 @@
     </form>
   </dialog>
 
+  <dialog id="confirm-modal" class="audit-dialog modal-xs" role="alertdialog"
+          aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog">
+      <header class="modal-head">
+        <h2 id="confirm-title" class="text-break"></h2>
+      </header>
+      <div class="modal-body">
+        <p id="confirm-message" class="text-break"></p>
+      </div>
+      <footer class="modal-foot">
+        <button type="submit" value="cancelar" class="btn btn-outline-secondary" autofocus>Cancelar</button>
+        <button type="submit" value="confirmar" id="confirm-action" class="btn"></button>
+      </footer>
+    </form>
+  </dialog>
+
   <script src="calendario.js" defer></script>
   <script src="alcance.js" defer></script>
   <script src="eliminados.js" defer></script>
   <script src="empresas.js" defer></script>
   <script src="conexion.js?v=supabase" defer></script>
   <script src="informes-excel.js" defer></script>
-  <script src="app.js?v=bootstrap" defer></script>
+  <script src="app.js?v=confirmaciones" defer></script>
 </body>
 </html>

@@ -315,6 +315,29 @@
     if (dialog && dialog.open) dialog.close();
   }
 
+  let confirmacionPendiente = false;
+
+  function confirmarAccion({ titulo, mensaje, accion, destructiva = false }) {
+    if (confirmacionPendiente) return Promise.resolve(false);
+    const dialog = $('#confirm-modal');
+    const boton = $('#confirm-action');
+    $('#confirm-title').textContent = titulo;
+    $('#confirm-message').textContent = mensaje;
+    boton.textContent = accion;
+    boton.classList.toggle('btn-danger', destructiva);
+    boton.classList.toggle('btn-primary', !destructiva);
+    dialog.returnValue = '';
+    confirmacionPendiente = true;
+
+    return new Promise((resolve) => {
+      dialog.addEventListener('close', () => {
+        confirmacionPendiente = false;
+        resolve(dialog.returnValue === 'confirmar');
+      }, { once: true });
+      showModal('confirm-modal');
+    });
+  }
+
   /* ------------------------------ Estado/UI ------------------------------- */
   function auditIsEditable() {
     if (!state.audit) {
@@ -874,7 +897,7 @@
     } else if (state.audit.estado === 'Cerrada') {
       action = '<span class="muted">Auditoría cerrada · Solo lectura</span>';
     } else if (e) {
-      action = `<button type="button" class="btn btn-outline-secondary btn-icon danger" data-del-eval="${e.id}" title="Eliminar evaluación" aria-label="Eliminar evaluación ${esc(o.codigo)}">${icon('trash')}</button>
+      action = `<button type="button" class="btn btn-outline-danger btn-icon" data-del-eval="${e.id}" title="Eliminar evaluación" aria-label="Eliminar evaluación ${esc(o.codigo)}">${icon('trash')}</button>
         <button type="button" class="btn btn-primary" data-edit-eval="${e.id}">${icon('edit')}Editar evaluación</button>`;
     } else if (!cronogramaRegistrado()) {
       action = '<button type="button" class="btn btn-primary" data-view-link="cronograma">Registrar cronograma</button>';
@@ -1073,7 +1096,7 @@
             <div class="finding-actions">
               <button type="button" class="btn btn-outline-secondary btn-sm" data-edit-eval="${e.id}">${icon('edit')}<span>Editar evaluación</span></button>
               ${plan ? `<button type="button" class="btn btn-outline-secondary btn-sm" data-plan-id="${plan.id}" data-plan-eval="${e.id}">${icon('clock')}<span>Actualizar avance</span></button>` : ''}
-              <button type="button" class="btn btn-danger btn-sm" data-del-finding="${h.id}">${icon('trash')}<span>Eliminar hallazgo (lógico)</span></button>
+              <button type="button" class="btn btn-outline-danger btn-sm" data-del-finding="${h.id}">${icon('trash')}<span>Eliminar hallazgo</span></button>
             </div>
           </div>
         </article>`;
@@ -1286,7 +1309,7 @@
         <td class="actions-col">
           <span class="row-actions">
             <button type="button" class="btn btn-outline-secondary icon-btn" data-edit-activity="${a.id}" title="Editar actividad" aria-label="Editar actividad">${icon('edit')}</button>
-            <button type="button" class="btn btn-outline-secondary icon-btn danger" data-del-activity="${a.id}" title="Eliminar lógicamente la actividad" aria-label="Eliminar actividad">${icon('trash')}</button>
+            <button type="button" class="btn btn-outline-danger icon-btn" data-del-activity="${a.id}" title="Eliminar actividad" aria-label="Eliminar actividad">${icon('trash')}</button>
           </span>
         </td>
       </tr>`).join('');
@@ -1321,7 +1344,7 @@
             <span class="row-actions">
               <button type="button" class="btn btn-outline-secondary icon-btn" data-open-audit="${a.id}" title="Abrir auditoría" aria-label="Abrir auditoría">${icon('arrow')}</button>
               <button type="button" class="btn btn-outline-secondary icon-btn" data-edit-audit="${a.id}" title="Editar auditoría" aria-label="Editar auditoría">${icon('edit')}</button>
-              <button type="button" class="btn btn-outline-secondary icon-btn danger" data-del-audit="${a.id}" title="Eliminar lógicamente la auditoría" aria-label="Eliminar auditoría">${icon('trash')}</button>
+              <button type="button" class="btn btn-outline-danger icon-btn" data-del-audit="${a.id}" title="Eliminar auditoría" aria-label="Eliminar auditoría">${icon('trash')}</button>
             </span>
           </td>
         </tr>`;
@@ -2756,7 +2779,13 @@
       toast('error', 'Auditoría cerrada', 'No se pueden eliminar registros de una auditoría cerrada.');
       return;
     }
-    if (!window.confirm(`¿Confirma eliminar ${label}? Podrá reactivarlo en Eliminados.`)) return;
+    const confirma = await confirmarAccion({
+      titulo: 'Confirmar eliminación',
+      mensaje: `¿Quieres eliminar ${label}? Podrás recuperar el registro en Eliminados.`,
+      accion: 'Eliminar',
+      destructiva: true,
+    });
+    if (!confirma) return;
     try {
       await apiFetch(path, { method: 'DELETE' });
       toast('success', 'Registro eliminado', 'Puede reactivarlo en Administración → Eliminados.');
@@ -2769,7 +2798,13 @@
   async function deleteAudit(id) {
     const audit = state.auditorias.find((a) => Number(a.id) === Number(id));
     if (!audit) return;
-    if (!window.confirm(`¿Confirma eliminar la auditoría ${audit.codigo}? Podrá reactivarla en Eliminados.`)) return;
+    const confirma = await confirmarAccion({
+      titulo: 'Eliminar auditoría',
+      mensaje: `¿Quieres eliminar la auditoría ${audit.codigo}? Podrás reactivarla en Eliminados.`,
+      accion: 'Eliminar',
+      destructiva: true,
+    });
+    if (!confirma) return;
     try {
       await apiFetch(`/auditorias/${id}`, { method: 'DELETE' });
       toast('success', 'Auditoría eliminada', `${audit.codigo} se puede reactivar en Administración → Eliminados.`);
@@ -2793,7 +2828,12 @@
   async function restoreFromHistory(historyId) {
     const registro = state.eliminados?.find((r) => Number(r.id) === historyId);
     const nombre = registro ? `«${registro.nombre}»` : 'este registro';
-    if (!window.confirm(`¿Reactivar ${nombre}?`)) return;
+    const confirma = await confirmarAccion({
+      titulo: 'Reactivar registro',
+      mensaje: `¿Quieres reactivar ${nombre}?`,
+      accion: 'Reactivar',
+    });
+    if (!confirma) return;
     try {
       await apiFetch(`/historial/${historyId}/restaurar`, { method: 'POST' });
     } catch (error) {
