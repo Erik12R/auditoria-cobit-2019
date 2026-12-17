@@ -195,6 +195,7 @@ test('protege la aplicación con inicio de sesión', async () => {
   const sinSesion = await api('GET', '/api/dominios');
   assert.equal(sinSesion.status, 401);
   assert.equal(sinSesion.data.code, 'NO_AUTENTICADO');
+  assert.equal((await api('GET', '/api/inicio')).status, 401);
 
   const sesionVacia = await api('GET', '/api/auth/sesion');
   assert.equal(sesionVacia.status, 401);
@@ -211,6 +212,17 @@ test('protege la aplicación con inicio de sesión', async () => {
   const conSesion = await api('GET', '/api/dominios');
   assert.equal(conSesion.status, 200);
   assert.equal(conSesion.data.length, 5);
+});
+
+test('la carga inicial agrupa la sesión, catálogos y auditorías sin requerir una auditoría creada', async () => {
+  const inicio = await api('GET', '/api/inicio?auditoria=99999');
+  assert.equal(inicio.status, 200);
+  assert.deepEqual(inicio.data.usuario, cuenta);
+  assert.equal(inicio.data.dominios.length, 5);
+  assert.equal(inicio.data.objetivos.length, 40);
+  assert.ok(inicio.data.empresas.empresas.length > 0);
+  assert.deepEqual(inicio.data.auditorias, []);
+  assert.equal(inicio.data.auditoria, null);
 });
 
 test('health y catálogos COBIT', async () => {
@@ -596,6 +608,21 @@ test('calcula KPIs y rechaza auditorías inexistentes', async () => {
 
   const noExiste = await api('GET', '/api/auditorias/999999');
   assert.equal(noExiste.status, 404);
+});
+
+test('la carga inicial recupera la auditoría activa con los mismos datos e indicadores del detalle', async () => {
+  const inicio = await api('GET', `/api/inicio?auditoria=${auditId}`);
+  assert.equal(inicio.status, 200);
+  assert.equal(inicio.data.auditoria.id, auditId);
+  const detalle = await api('GET', `/api/auditorias/${auditId}`);
+  assert.deepEqual(inicio.data.auditoria.evaluaciones, detalle.data.evaluaciones);
+  assert.deepEqual(inicio.data.auditoria.cronograma, detalle.data.cronograma);
+  assert.deepEqual(inicio.data.auditoria.kpis, detalle.data.kpis);
+  assert.equal(Object.hasOwn(inicio.data, 'historial'), false);
+
+  const sinCoincidencia = await api('GET', '/api/inicio?auditoria=999999');
+  assert.equal(sinCoincidencia.status, 200);
+  assert.equal(sinCoincidencia.data.auditoria.id, sinCoincidencia.data.auditorias[0].id);
 });
 
 test('genera informes ejecutivo y técnico con empresa y auditor', async () => {

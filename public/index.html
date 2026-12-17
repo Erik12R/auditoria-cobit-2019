@@ -123,7 +123,7 @@
           <div class="audit-picker">
             <span id="audit-state" class="badge" hidden>Sin auditoría</span>
             <label for="audit-select" class="sr-only">Auditoría activa</label>
-            <select id="audit-select" class="select" aria-describedby="audit-state"></select>
+            <select id="audit-select" class="select" aria-describedby="audit-state" disabled></select>
           </div>
           <div class="topbar-tools">
             <button type="button" id="btn-topbar-search" class="btn-icon topbar-shortcut" aria-label="Buscar en la matriz COBIT" title="Buscar en la matriz COBIT">
@@ -140,7 +140,7 @@
               <svg class="icon icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
             </button>
           </div>
-          <button type="button" id="btn-new-audit" class="btn btn-primary" aria-label="Nueva auditoría">
+          <button type="button" id="btn-new-audit" class="btn btn-primary" aria-label="Nueva auditoría" disabled>
             <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span>Nueva auditoría</span>
           </button>
         </div>
@@ -149,7 +149,8 @@
       <main id="main" class="main">
 
       <!-- ============================== PANEL ============================== -->
-      <section id="view-panel" class="view is-active" aria-label="Panel" role="tabpanel">
+      <section id="view-panel" class="view is-active" aria-label="Panel" role="tabpanel" aria-busy="true">
+        <p id="panel-loading" class="card empty-inline" role="status">Cargando auditorías…</p>
         <div id="panel-empty" hidden>
           <header class="view-head">
             <div>
@@ -1214,6 +1215,6 @@
   <script src="empresas.js" defer></script>
   <script src="conexion.js?v=supabase" defer></script>
   <script src="informes-excel.js" defer></script>
-  <script src="app.js?v=supabase" defer></script>
+  <script src="app.js?v=carga-inicial" defer></script>
 </body>
 </html>

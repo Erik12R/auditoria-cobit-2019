@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node scripts/servir.js",
     "dev": "node --watch scripts/servir.js",
-    "test": "node --test test/api.test.js test/informes-excel.test.js",
+    "test": "node --test test/api.test.js test/carga-inicial.test.js test/informes-excel.test.js",
     "publicar:tailscale": "node scripts/publicar-tailscale.js",
     "configurar:supabase": "node scripts/configurar-supabase.js",
     "publicar:supabase": "node scripts/publicar-supabase.js"

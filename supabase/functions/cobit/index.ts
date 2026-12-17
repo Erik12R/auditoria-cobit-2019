@@ -42,6 +42,7 @@ app.use('/cobit', async (req, res, next) => {
   if (req.method === 'OPTIONS') {
     res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.set('Access-Control-Allow-Headers', 'apikey, authorization, content-type, x-auditor-nombre, x-auditor-cedula');
+    res.set('Access-Control-Max-Age', '600');
     return res.sendStatus(204);
   }
   if (!req.path.startsWith('/api/') && !req.path.startsWith('/uploads/')) {

@@ -159,6 +159,7 @@ El panel usa un *app shell* de dos zonas: barra lateral fija (marca, navegación
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/auth/sesion` | Cuenta identificada por el token de Supabase Auth |
+| `GET` | `/api/inicio?auditoria=<id>` | Sesión, catálogos, lista y detalle de la auditoría activa |
 | `GET` | `/api/health` | Estado del servicio y conexión a la base |
 | `GET` | `/api/dominios` | Catálogo de dominios |
 | `GET` | `/api/objetivos?dominio=DSS` | Catálogo de objetivos (filtrable) |

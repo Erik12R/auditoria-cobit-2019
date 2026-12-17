@@ -75,7 +75,6 @@
     reportType: null,
     reportData: null,
     reportRequest: null,
-    booted: false,
   };
 
   /* ------------------------------- Utilidades ----------------------------- */
@@ -471,19 +470,13 @@
   }
 
   /* ------------------------------- Carga ---------------------------------- */
-  async function loadCatalogs() {
-    const [dominios, objetivos, empresas] = await Promise.all([
-      apiFetch('/dominios'),
-      apiFetch('/objetivos'),
-      apiFetch('/empresas'),
-    ]);
+  function aplicarCatalogos({ dominios, objetivos, empresas }) {
     state.todosDominios = dominios;
     state.versionContrato = empresas.version_contrato;
     // El catálogo llega en orden alfabético. Agrupar según el orden de las pestañas.
     const orden = dominios.map((d) => d.codigo);
     state.catalogo = objetivos.sort((a, b) =>
       orden.indexOf(a.dominio_codigo) - orden.indexOf(b.dominio_codigo) || a.codigo.localeCompare(b.codigo));
-    aplicarAlcance(null);
     // Node puede seguir usando el catálogo en memoria después de actualizar los archivos públicos.
     state.empresas = window.catalogoEmpresas.empresasConRuc(empresas.empresas || []);
     state.tiposEmpresa = empresas.tipos || [];
@@ -506,9 +499,7 @@
     state.auditorias = await apiFetch('/auditorias');
   }
 
-  async function loadAudit(id) {
-    if (!id) return null;
-    const audit = await apiFetch(`/auditorias/${id}`);
+  function aplicarAuditoria(audit) {
     if (Number(state.audit?.id) !== Number(audit.id)
         || state.audit?.objetivos_alcance?.join() !== audit.objetivos_alcance?.join()) {
       aplicarAlcance(audit);
@@ -519,7 +510,13 @@
     state.evaluaciones = audit.evaluaciones || [];
     state.cronograma = audit.cronograma || [];
     state.kpis = audit.kpis;
-    try { localStorage.setItem('cobit-audit-id', String(id)); } catch (_) { /* preferencia visual */ }
+    try { localStorage.setItem('cobit-audit-id', String(audit.id)); } catch (_) { /* preferencia visual */ }
+  }
+
+  async function loadAudit(id) {
+    if (!id) return null;
+    const audit = await apiFetch(`/auditorias/${id}`);
+    aplicarAuditoria(audit);
     return audit;
   }
 
@@ -529,8 +526,7 @@
 
   async function selectAudit(id) {
     try {
-      await loadAudit(id);
-      await Promise.all([loadAudits(), loadHistorial()]);
+      await Promise.all([loadAudit(id), loadAudits()]);
       state.reportType = null;
       state.reportData = null;
       renderAll();
@@ -3110,65 +3106,73 @@
   }
 
   /* --------------------------------- Arranque ------------------------------ */
-  async function cargarSesion() {
+  function renderSesion(usuario) {
     const chip = $('#session-user');
     const roleEl = $('#session-role');
     const avatar = $('#session-avatar');
+    if (!chip || !usuario) return;
+    const cuenta = usuario.email;
+    const nombre = usuario.nombre || cuenta || 'Usuario';
+    chip.hidden = false;
+    chip.textContent = nombre;
+    chip.title = `Sesión iniciada como ${cuenta || nombre}`;
+    if (roleEl) roleEl.textContent = usuario.rol || 'Auditor';
+    if (avatar) {
+      const iniciales = nombre.trim().split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase();
+      avatar.textContent = iniciales || 'AU';
+    }
+  }
+
+  async function cargarInicio(auditId) {
+    const opciones = { signal: AbortSignal.timeout(20000) };
+    const consulta = auditId ? `?auditoria=${auditId}` : '';
     try {
-      const data = await apiFetch('/auth/sesion');
-      if (chip && data?.usuario) {
-        const cuenta = data.usuario.email;
-        const nombre = data.usuario.nombre || cuenta || 'Usuario';
-        const rol = data.usuario.rol || 'Auditor';
-        chip.hidden = false;
-        chip.textContent = nombre;
-        chip.title = `Sesión iniciada como ${cuenta || nombre}`;
-        if (roleEl) roleEl.textContent = rol;
-        if (avatar) {
-          const iniciales = nombre.trim().split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase();
-          avatar.textContent = iniciales || 'AU';
-        }
-      }
-    } catch (_) { /* apiFetch redirige al login si la sesión expiró */ }
+      return await apiFetch('/inicio' + consulta, opciones);
+    } catch (error) {
+      // Permite publicar la interfaz mientras se actualiza la función cobit.
+      if (error.status !== 404 || error.code) throw error;
+    }
+
+    const [sesion, dominios, objetivos, empresas, auditorias] = await Promise.all([
+      apiFetch('/auth/sesion', opciones),
+      apiFetch('/dominios', opciones),
+      apiFetch('/objetivos', opciones),
+      apiFetch('/empresas', opciones),
+      apiFetch('/auditorias', opciones),
+    ]);
+    const seleccionada = auditorias.find((a) => Number(a.id) === auditId) || auditorias[0];
+    const auditoria = seleccionada ? await apiFetch(`/auditorias/${seleccionada.id}`, opciones) : null;
+    return { usuario: sesion.usuario, dominios, objetivos, empresas, auditorias, auditoria };
   }
 
   async function boot() {
     setTheme(document.documentElement.dataset.theme);
-
     bindEvents();
-
-    await cargarSesion();
-
-    try {
-      const health = await apiFetch('/health');
-      setApiStatus(Boolean(health.ok), health.ok ? 'conectada' : 'sin conexión');
-    } catch (_) {
-      setApiStatus(false, 'sin conexión');
-    }
-
-    try {
-      await Promise.all([loadCatalogs(), loadAudits()]);
-    } catch (error) {
-      toast('error', 'No se pudo iniciar la aplicación', error.message);
-      setApiStatus(false, 'sin conexión');
-      renderAll();
-      renderReportPlaceholder();
-      return;
-    }
 
     let auditId = null;
     try { auditId = Number(localStorage.getItem('cobit-audit-id')) || null; } catch (_) { /* preferencia visual */ }
-    if (!state.auditorias.some((a) => Number(a.id) === auditId)) {
-      auditId = state.auditorias[0]?.id || null;
+    const indicador = $('#panel-loading');
+    const panel = $('#view-panel');
+    try {
+      const inicio = await cargarInicio(auditId);
+      renderSesion(inicio.usuario);
+      aplicarCatalogos(inicio);
+      state.auditorias = inicio.auditorias;
+      if (inicio.auditoria) aplicarAuditoria(inicio.auditoria);
+      else aplicarAlcance(null);
+      setApiStatus(true, 'conectada');
+      renderAll();
+      renderReportPlaceholder();
+      if (state.view === 'panel') switchView('panel');
+      indicador.hidden = true;
+      $('#btn-new-audit').disabled = false;
+    } catch (error) {
+      indicador.textContent = 'No se pudieron cargar las auditorías. Recargue la página para intentarlo de nuevo.';
+      setApiStatus(false, 'sin conexión');
+      if (error.status !== 401) toast('error', 'No se pudo iniciar la aplicación', error.message);
+    } finally {
+      panel.setAttribute('aria-busy', 'false');
     }
-    if (auditId) {
-      try { await loadAudit(auditId); } catch (error) { toast('error', 'No se pudo cargar la auditoría', error.message); }
-    }
-    try { await loadHistorial(); } catch (_) { state.historial = []; }
-    renderAll();
-    renderReportPlaceholder();
-    switchView('panel');
-    state.booted = true;
   }
 
   if (document.readyState === 'loading') {

@@ -887,61 +887,57 @@ function assertAuditoriaAbierta(audit) {
 async function calcularKpis(executor, audit) {
   const auditoriaId = audit.id;
   const alcance = audit.objetivos_alcance;
-  const { rows: resumenRows } = await executor.query(`
-    SELECT
-      COUNT(*)::int AS total_evaluados,
-      COALESCE(ROUND(AVG(nivel_actual)::numeric, 2), 0)::float AS promedio_actual,
-      COALESCE(ROUND(AVG(nivel_objetivo)::numeric, 2), 0)::float AS promedio_objetivo,
-      COUNT(*) FILTER (WHERE nivel_actual = nivel_objetivo)::int AS conformes,
-      COUNT(*) FILTER (WHERE nivel_actual < nivel_objetivo)::int AS brechas
-    FROM evaluacion WHERE auditoria_id = $1 AND eliminado_en IS NULL
+  const { rows: [{ resumen, dominios, hallazgos, planes }] } = await executor.query(`
+    WITH resumen AS (
+      SELECT
+        COUNT(*)::int AS total_evaluados,
+        COALESCE(ROUND(AVG(nivel_actual)::numeric, 2), 0)::float AS promedio_actual,
+        COALESCE(ROUND(AVG(nivel_objetivo)::numeric, 2), 0)::float AS promedio_objetivo,
+        COUNT(*) FILTER (WHERE nivel_actual = nivel_objetivo)::int AS conformes,
+        COUNT(*) FILTER (WHERE nivel_actual < nivel_objetivo)::int AS brechas
+      FROM evaluacion WHERE auditoria_id = $1 AND eliminado_en IS NULL
+    ), dominios AS (
+      SELECT d.codigo, d.nombre, d.tipo,
+             COUNT(e.id)::int AS evaluados,
+             COALESCE(ROUND(AVG(e.nivel_actual)::numeric, 2), 0)::float AS actual,
+             COALESCE(ROUND(AVG(e.nivel_objetivo)::numeric, 2), 0)::float AS objetivo,
+             COUNT(e.id) FILTER (WHERE e.nivel_actual = e.nivel_objetivo)::int AS conformes,
+             COUNT(e.id) FILTER (WHERE e.nivel_actual < e.nivel_objetivo)::int AS brechas
+      FROM dominio d
+      LEFT JOIN evaluacion e ON e.dominio_codigo = d.codigo AND e.auditoria_id = $1 AND e.eliminado_en IS NULL
+      GROUP BY d.codigo, d.nombre, d.tipo
+    ), hallazgos AS (
+      SELECT
+        COUNT(h.id)::int AS total,
+        COUNT(h.id) FILTER (WHERE h.severidad = 'Crítico')::int AS criticos,
+        COUNT(h.id) FILTER (WHERE h.severidad = 'Crítico' AND h.estado <> 'Cerrado')::int AS criticos_abiertos,
+        COUNT(h.id) FILTER (WHERE h.severidad = 'Alto')::int AS altos,
+        COUNT(h.id) FILTER (WHERE h.severidad = 'Medio')::int AS medios,
+        COUNT(h.id) FILTER (WHERE h.severidad = 'Bajo')::int AS bajos,
+        COUNT(h.id) FILTER (WHERE h.estado = 'Abierto')::int AS abiertos,
+        COUNT(h.id) FILTER (WHERE h.estado = 'En proceso')::int AS en_proceso,
+        COUNT(h.id) FILTER (WHERE h.estado = 'Cerrado')::int AS cerrados
+      FROM hallazgo h
+      JOIN evaluacion e ON e.id = h.evaluacion_id
+      WHERE e.auditoria_id = $1 AND e.eliminado_en IS NULL AND h.eliminado_en IS NULL
+    ), planes AS (
+      SELECT
+        COUNT(p.id)::int AS total,
+        COUNT(p.id) FILTER (WHERE p.estado <> 'Completado' AND p.fecha_cierre < CURRENT_DATE)::int AS vencidos,
+        COUNT(p.id) FILTER (WHERE p.estado <> 'Completado' AND p.fecha_cierre BETWEEN CURRENT_DATE AND CURRENT_DATE + 30)::int AS proximos,
+        COUNT(p.id) FILTER (WHERE p.estado = 'Completado')::int AS completados,
+        COALESCE(ROUND(AVG(p.avance)::numeric, 2), 0)::float AS avance_promedio
+      FROM plan_accion p
+      JOIN hallazgo h ON h.id = p.hallazgo_id
+      JOIN evaluacion e ON e.id = h.evaluacion_id
+      WHERE e.auditoria_id = $1 AND e.eliminado_en IS NULL AND h.eliminado_en IS NULL
+    )
+    SELECT to_json(resumen) AS resumen,
+      (SELECT json_agg(d ORDER BY ${ORDEN_DOMINIO_SQL.replace('{col}', 'd.codigo')}) FROM dominios d) AS dominios,
+      to_json(hallazgos) AS hallazgos, to_json(planes) AS planes
+    FROM resumen CROSS JOIN hallazgos CROSS JOIN planes
   `, [auditoriaId]);
 
-  const { rows: dominioRows } = await executor.query(`
-    SELECT d.codigo, d.nombre, d.tipo,
-           COUNT(e.id)::int AS evaluados,
-           COALESCE(ROUND(AVG(e.nivel_actual)::numeric, 2), 0)::float AS actual,
-           COALESCE(ROUND(AVG(e.nivel_objetivo)::numeric, 2), 0)::float AS objetivo,
-           COUNT(e.id) FILTER (WHERE e.nivel_actual = e.nivel_objetivo)::int AS conformes,
-           COUNT(e.id) FILTER (WHERE e.nivel_actual < e.nivel_objetivo)::int AS brechas
-    FROM dominio d
-    LEFT JOIN evaluacion e ON e.dominio_codigo = d.codigo AND e.auditoria_id = $1 AND e.eliminado_en IS NULL
-    GROUP BY d.codigo, d.nombre, d.tipo
-    ORDER BY ${ORDEN_DOMINIO_SQL.replace('{col}', 'd.codigo')}
-  `, [auditoriaId]);
-
-  const { rows: hallazgoRows } = await executor.query(`
-    SELECT
-      COUNT(h.id)::int AS total,
-      COUNT(h.id) FILTER (WHERE h.severidad = 'Crítico')::int AS criticos,
-      COUNT(h.id) FILTER (WHERE h.severidad = 'Crítico' AND h.estado <> 'Cerrado')::int AS criticos_abiertos,
-      COUNT(h.id) FILTER (WHERE h.severidad = 'Alto')::int AS altos,
-      COUNT(h.id) FILTER (WHERE h.severidad = 'Medio')::int AS medios,
-      COUNT(h.id) FILTER (WHERE h.severidad = 'Bajo')::int AS bajos,
-      COUNT(h.id) FILTER (WHERE h.estado = 'Abierto')::int AS abiertos,
-      COUNT(h.id) FILTER (WHERE h.estado = 'En proceso')::int AS en_proceso,
-      COUNT(h.id) FILTER (WHERE h.estado = 'Cerrado')::int AS cerrados
-    FROM hallazgo h
-    JOIN evaluacion e ON e.id = h.evaluacion_id
-    WHERE e.auditoria_id = $1 AND e.eliminado_en IS NULL AND h.eliminado_en IS NULL
-  `, [auditoriaId]);
-
-  const { rows: planRows } = await executor.query(`
-    SELECT
-      COUNT(p.id)::int AS total,
-      COUNT(p.id) FILTER (WHERE p.estado <> 'Completado' AND p.fecha_cierre < CURRENT_DATE)::int AS vencidos,
-      COUNT(p.id) FILTER (WHERE p.estado <> 'Completado' AND p.fecha_cierre BETWEEN CURRENT_DATE AND CURRENT_DATE + 30)::int AS proximos,
-      COUNT(p.id) FILTER (WHERE p.estado = 'Completado')::int AS completados,
-      COALESCE(ROUND(AVG(p.avance)::numeric, 2), 0)::float AS avance_promedio
-    FROM plan_accion p
-    JOIN hallazgo h ON h.id = p.hallazgo_id
-    JOIN evaluacion e ON e.id = h.evaluacion_id
-    WHERE e.auditoria_id = $1 AND e.eliminado_en IS NULL AND h.eliminado_en IS NULL
-  `, [auditoriaId]);
-
-  const resumen = resumenRows[0];
-  const hallazgos = hallazgoRows[0];
-  const planes = planRows[0];
   const cumplimiento = resumen.total_evaluados > 0
     ? Math.round((resumen.conformes * 10000) / resumen.total_evaluados) / 100
     : 0;
@@ -954,7 +950,7 @@ async function calcularKpis(executor, audit) {
       cumplimiento_pct: cumplimiento,
       brecha_promedio: Math.round((resumen.promedio_actual - resumen.promedio_objetivo) * 100) / 100,
     },
-    dominios: dominioRows.filter(d => alcance.some(c => c.startsWith(d.codigo))).map((d) => ({
+    dominios: dominios.filter(d => alcance.some(c => c.startsWith(d.codigo))).map((d) => ({
       total_objetivos: alcance.filter(c => c.startsWith(d.codigo)).length,
       ...d,
       cumplimiento_pct: d.evaluados > 0 ? Math.round((d.conformes * 10000) / d.evaluados) / 100 : 0,
@@ -963,6 +959,65 @@ async function calcularKpis(executor, audit) {
     hallazgos,
     planes,
   };
+}
+
+const catalogoEmpresas = { empresas: EMPRESAS, tipos: TIPOS_EMPRESA, version_contrato: VERSION };
+
+function usuarioSesion({ id, email, nombre, rol }) {
+  return { id, email, nombre, rol };
+}
+
+async function listarDominios() {
+  const { rows } = await pool.query(`
+      SELECT d.codigo, d.nombre, d.tipo, d.descripcion,
+             COUNT(o.codigo)::int AS total_objetivos
+      FROM dominio d LEFT JOIN objetivo o ON o.dominio_codigo = d.codigo
+      GROUP BY d.codigo, d.nombre, d.tipo, d.descripcion
+      ORDER BY ${ORDEN_DOMINIO_SQL.replace('{col}', 'd.codigo')}
+    `);
+  return rows;
+}
+
+async function listarObjetivos(dominio) {
+  const where = dominio ? 'WHERE dominio_codigo = $1' : '';
+  const { rows } = await pool.query(`
+      SELECT codigo, dominio_codigo, nombre, descripcion, nivel_objetivo_defecto
+      FROM objetivo ${where} ORDER BY codigo
+    `, dominio ? [dominio] : []);
+  return rows;
+}
+
+async function listarAuditorias() {
+  const { rows } = await pool.query(`
+      SELECT a.*,
+             (SELECT COUNT(*)::int FROM evaluacion e
+               WHERE e.auditoria_id = a.id AND e.eliminado_en IS NULL) AS total_evaluados,
+             (SELECT COALESCE(ROUND(AVG(e.nivel_actual)::numeric, 2), 0)::float
+                FROM evaluacion e WHERE e.auditoria_id = a.id AND e.eliminado_en IS NULL) AS promedio_actual,
+             (SELECT COUNT(*)::int FROM hallazgo h
+                JOIN evaluacion e ON e.id = h.evaluacion_id
+               WHERE e.auditoria_id = a.id AND e.eliminado_en IS NULL AND h.eliminado_en IS NULL
+                 AND h.severidad = 'Crítico' AND h.estado <> 'Cerrado') AS criticos_abiertos,
+             (SELECT COUNT(*)::int FROM actividad_cronograma c
+               WHERE c.auditoria_id = a.id AND c.eliminado_en IS NULL) AS total_actividades
+      FROM auditoria a
+      WHERE a.eliminado_en IS NULL
+      ORDER BY a.fecha_inicio DESC, a.id DESC
+    `);
+  return rows;
+}
+
+async function detalleAuditoria(auditoria) {
+  const { id } = auditoria;
+  const activa = { ...auditoria, objetivos_alcance: auditoria.objetivos_alcance ?? TODOS };
+  const [evaluaciones, kpis, cronograma] = await Promise.all([
+    fetchEvaluaciones(pool, id),
+    calcularKpis(pool, activa),
+    pool.query(`SELECT * FROM actividad_cronograma
+                WHERE auditoria_id = $1 AND eliminado_en IS NULL
+                ORDER BY orden, fecha_inicio`, [id]),
+  ]);
+  return { ...activa, evaluaciones, kpis, cronograma: cronograma.rows };
 }
 
 /* ----------------------------------------------------------------------------
@@ -998,20 +1053,25 @@ function createApp() {
   // Una evaluación puede incluir dos archivos de 5 MB codificados en base64.
   app.use(express.json({ limit: '15mb' }));
   app.get('/api/auth/sesion', (req, res) => {
-    const { id, email, nombre, rol } = req.usuario;
-    res.json({ ok: true, usuario: { id, email, nombre, rol } });
+    res.json({ ok: true, usuario: usuarioSesion(req.usuario) });
   });
 
-  /* ------------------------------ Catálogos ------------------------------ */
-  app.get('/api/dominios', ah(async (req, res) => {
-    const { rows } = await pool.query(`
-      SELECT d.codigo, d.nombre, d.tipo, d.descripcion,
-             COUNT(o.codigo)::int AS total_objetivos
-      FROM dominio d LEFT JOIN objetivo o ON o.dominio_codigo = d.codigo
-      GROUP BY d.codigo, d.nombre, d.tipo, d.descripcion
-      ORDER BY ${ORDEN_DOMINIO_SQL.replace('{col}', 'd.codigo')}
-    `);
-    res.json(rows);
+  app.get('/api/inicio', ah(async (req, res) => {
+    const [dominios, objetivos, auditorias] = await Promise.all([
+      listarDominios(), listarObjetivos(), listarAuditorias(),
+    ]);
+    // La auditoría recordada puede haberse eliminado desde otro dispositivo.
+    const preferida = auditorias.find((a) => String(a.id) === req.query.auditoria);
+    const seleccionada = preferida || auditorias[0];
+    const auditoria = seleccionada ? await detalleAuditoria(seleccionada) : null;
+    res.json({
+      usuario: usuarioSesion(req.usuario), dominios, objetivos,
+      empresas: catalogoEmpresas, auditorias, auditoria,
+    });
+  }));
+
+  app.get('/api/dominios', ah(async (_req, res) => {
+    res.json(await listarDominios());
   }));
 
   app.get('/api/objetivos', ah(async (req, res) => {
@@ -1019,56 +1079,20 @@ function createApp() {
     if (dominio && !VALID_DOMAINS.includes(dominio)) {
       throw new ApiError(422, 'Dominio no válido.', { dominio: 'Use EDM, APO, BAI, DSS o MEA.' });
     }
-    const params = [];
-    let where = '';
-    if (dominio) {
-      params.push(dominio);
-      where = 'WHERE dominio_codigo = $1';
-    }
-    const { rows } = await pool.query(`
-      SELECT codigo, dominio_codigo, nombre, descripcion, nivel_objetivo_defecto
-      FROM objetivo ${where} ORDER BY codigo
-    `, params);
-    res.json(rows);
+    res.json(await listarObjetivos(dominio));
   }));
 
-  /* ------------------------------ Catálogo ------------------------------- */
-  app.get('/api/empresas', ah(async (req, res) => {
-    res.json({ empresas: EMPRESAS, tipos: TIPOS_EMPRESA, version_contrato: VERSION });
-  }));
+  app.get('/api/empresas', (_req, res) => {
+    res.json(catalogoEmpresas);
+  });
 
-  /* ----------------------------- Auditorías ------------------------------ */
-  app.get('/api/auditorias', ah(async (req, res) => {
-    const { rows } = await pool.query(`
-      SELECT a.*,
-             (SELECT COUNT(*)::int FROM evaluacion e
-               WHERE e.auditoria_id = a.id AND e.eliminado_en IS NULL) AS total_evaluados,
-             (SELECT COALESCE(ROUND(AVG(e.nivel_actual)::numeric, 2), 0)::float
-                FROM evaluacion e WHERE e.auditoria_id = a.id AND e.eliminado_en IS NULL) AS promedio_actual,
-             (SELECT COUNT(*)::int FROM hallazgo h
-                JOIN evaluacion e ON e.id = h.evaluacion_id
-               WHERE e.auditoria_id = a.id AND e.eliminado_en IS NULL AND h.eliminado_en IS NULL
-                 AND h.severidad = 'Crítico' AND h.estado <> 'Cerrado') AS criticos_abiertos,
-             (SELECT COUNT(*)::int FROM actividad_cronograma c
-               WHERE c.auditoria_id = a.id AND c.eliminado_en IS NULL) AS total_actividades
-      FROM auditoria a
-      WHERE a.eliminado_en IS NULL
-      ORDER BY a.fecha_inicio DESC, a.id DESC
-    `);
-    res.json(rows);
+  app.get('/api/auditorias', ah(async (_req, res) => {
+    res.json(await listarAuditorias());
   }));
 
   app.get('/api/auditorias/:id', ah(async (req, res) => {
-    const id = positiveId(req.params.id);
-    const audit = await getAuditoria(pool, id);
-    const [evaluaciones, kpis, cronograma] = await Promise.all([
-      fetchEvaluaciones(pool, id),
-      calcularKpis(pool, audit),
-      pool.query(`SELECT * FROM actividad_cronograma
-                  WHERE auditoria_id = $1 AND eliminado_en IS NULL
-                  ORDER BY orden, fecha_inicio`, [id]),
-    ]);
-    res.json({ ...audit, evaluaciones, kpis, cronograma: cronograma.rows });
+    const auditoria = await getAuditoria(pool, positiveId(req.params.id));
+    res.json(await detalleAuditoria(auditoria));
   }));
 
   app.post('/api/auditorias', asyncHandlerTx(async (client, req, res) => {
