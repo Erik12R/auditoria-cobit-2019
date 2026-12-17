@@ -1,0 +1,31 @@
+{
+  "name": "auditoria-cobit-2019",
+  "version": "1.0.0",
+  "description": "Aplicación web de gestión y registro de auditorías de TI basadas en COBIT 2019",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "preparar-base": "node scripts/preparar-base.js",
+    "usuario": "node scripts/crear-usuario.js",
+    "test": "node --test test/api.test.js"
+  },
+  "keywords": [
+    "cobit",
+    "cobit-2019",
+    "auditoria",
+    "gobierno-ti",
+    "postgresql",
+    "express"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "embedded-postgres": "^19.0.0-beta.20"
+  }
+}
