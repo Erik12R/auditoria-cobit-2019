@@ -11,7 +11,12 @@
     esFinDeSemana, errorFecha, siguienteDiaHabil, diaHabilAnterior } = window.calendarioEC;
   const CAP_LABELS = ['Incompleto', 'Ejecutado', 'Gestionado', 'Establecido', 'Predecible', 'Optimizado'];
   const SEV_ORDER = ['Crítico', 'Alto', 'Medio', 'Bajo'];
-  const SEV_COLOR = { 'Crítico': '#b91c1c', Alto: '#ea580c', Medio: '#d97706', Bajo: '#059669' };
+  const SEV_COLOR = {
+    'Crítico': 'var(--sev-critica)',
+    Alto: 'var(--sev-alta)',
+    Medio: 'var(--sev-media)',
+    Bajo: 'var(--sev-baja)',
+  };
   const RISK_POINTS = { Bajo: 1, Medio: 2, Alto: 3 };
   const MAX_FILE_BYTES = 5 * 1024 * 1024;
   const EXTENSIONES_PERMITIDAS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv',
@@ -354,6 +359,10 @@
 
   function setTheme(theme) {
     document.documentElement.dataset.theme = theme;
+    const boton = $('#theme-toggle');
+    const accion = theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+    boton.setAttribute('aria-label', accion);
+    boton.title = accion;
     try { localStorage.setItem('cobit-theme', theme); } catch (_) { /* preferencia visual */ }
   }
 
@@ -3124,12 +3133,7 @@
   }
 
   async function boot() {
-    let theme = 'light';
-    try {
-      theme = localStorage.getItem('cobit-theme')
-        || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    } catch (_) { /* preferencia visual */ }
-    setTheme(theme);
+    setTheme(document.documentElement.dataset.theme);
 
     bindEvents();
 

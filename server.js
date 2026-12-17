@@ -2249,7 +2249,7 @@ function createApp() {
 
   /* ------------------------------ Estáticos ------------------------------ */
   const RECURSOS_PUBLICOS = new Set([
-    '/login', '/login.html', '/conexion.js', '/login.js', '/styles.css', '/logo.jpeg', '/favicon.ico',
+    '/login', '/login.html', '/conexion.js', '/login.js', '/tema.js', '/styles.css', '/logo.jpeg', '/favicon.ico',
   ]);
 
   // Distingue la primera solicitud remota de las pruebas del propio servidor.

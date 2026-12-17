@@ -45,6 +45,10 @@
   --danger-soft: #ffdad6;
   --warning: #b45309;
   --warning-soft: #fef3c7;
+  --sev-critica: #b91c1c;
+  --sev-alta: #ea580c;
+  --sev-media: #d97706;
+  --sev-baja: #059669;
 
   --radius-sm: 4px;
   --radius: 6px;
@@ -61,47 +65,59 @@
   color-scheme: light;
 }
 
-html[data-theme="dark"] {
-  --bg: #0b1c30;
-  --surface: #102540;
-  --surface-2: #16304e;
-  --surface-3: #1c3a5c;
-  --surface-4: #23466b;
-  --text: #e7eef7;
-  --muted: #9fb3c8;
-  --line: #23405f;
-  --line-strong: #335778;
+@media screen {
+  html[data-theme="dark"] {
+    --bg: #0b111a;
+    --surface: #111926;
+    --surface-2: #182232;
+    --surface-3: #1e2a3d;
+    --surface-4: #243247;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --line: #243247;
+    --line-strong: #3a4c64;
 
-  --primary: #8ec5ff;
-  --primary-hover: #b5d7ff;
-  --primary-soft: #173a5e;
-  --on-primary: #05213d;
+    --primary: #60a5fa;
+    --primary-hover: #93c5fd;
+    --primary-soft: #17253b;
+    --on-primary: #0b111a;
+    --on-primary-soft: #93c5fd;
 
-  --secondary: #8ec5ff;
-  --secondary-soft: #173a5e;
-  --accent: #8ec5ff;
-  --accent-soft: #173a5e;
+    --secondary: #93c5fd;
+    --secondary-soft: #17253b;
+    --accent: #60a5fa;
+    --accent-soft: #17253b;
 
-  --tertiary: #ffb2c2;
-  --tertiary-soft: #43172a;
-  --on-tertiary-soft: #ffdae2;
+    --tertiary: #fb7185;
+    --tertiary-soft: #3b1221;
+    --on-tertiary-soft: #fda4af;
 
-  --emerald: #6ee7a8;
-  --emerald-soft: #0f3a28;
-  --success: #6ee7a8;
-  --success-soft: #0f3a28;
+    --emerald: #4ade80;
+    --emerald-soft: #102a1d;
+    --success: #4ade80;
+    --success-soft: #102a1d;
+    --on-success-soft: #86efac;
 
-  --danger: #ffb4ab;
-  --danger-soft: #481818;
-  --warning: #fcd34d;
-  --warning-soft: #3b2c0a;
+    --danger: #f87171;
+    --danger-soft: #331419;
+    --on-danger-soft: #fca5a5;
+    --warning: #fbbf24;
+    --warning-soft: #2e200b;
+    --on-warning-soft: #fde68a;
+    --sev-critica: var(--danger);
+    --sev-alta: #fb923c;
+    --sev-media: var(--warning);
+    --sev-baja: var(--success);
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.75);
-  --shadow-lg: 0 40px 80px -40px rgba(0, 0, 0, 0.9);
-  --focus: 0 0 0 3px rgba(142, 197, 255, 0.28);
+    --shadow-sm: none;
+    --shadow: 0 12px 28px -18px rgb(0 0 0 / 65%);
+    --shadow-lg: 0 26px 64px -30px rgb(0 0 0 / 85%);
+    --focus: 0 0 0 3px rgb(96 165 250 / 30%);
+    --transition: 120ms ease-out;
 
-  color-scheme: dark;
+    accent-color: var(--primary);
+    color-scheme: dark;
+  }
 }
 
 *,
@@ -537,9 +553,9 @@ legend { padding: 0; }
 }
 .link-btn:hover { color: var(--primary); }
 
-#theme-toggle .icon-moon { display: none; }
-html[data-theme="dark"] #theme-toggle .icon-sun { display: none; }
-html[data-theme="dark"] #theme-toggle .icon-moon { display: block; }
+#theme-toggle .icon-sun { display: none; }
+html[data-theme="dark"] #theme-toggle .icon-moon { display: none; }
+html[data-theme="dark"] #theme-toggle .icon-sun { display: block; }
 
 /* --------------------------------- Badges -------------------------------- */
 .badge {
@@ -1024,8 +1040,8 @@ html[data-theme="dark"] #theme-toggle .icon-moon { display: block; }
 .gap-zero { color: var(--success); font-weight: 600; }
 .sev-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; }
 .sev-Crítico { background: var(--danger); }
-.sev-Alto { background: #ea580c; }
-.sev-Medio { background: #d97706; }
+.sev-Alto { background: var(--sev-alta); }
+.sev-Medio { background: var(--sev-media); }
 .sev-Bajo { background: var(--success); }
 
 /* ------------------------------- Hallazgos ------------------------------- */
@@ -1039,8 +1055,8 @@ html[data-theme="dark"] #theme-toggle .icon-moon { display: block; }
   box-shadow: var(--shadow-sm);
 }
 .finding[data-sev="Crítico"] { border-left-color: var(--danger); }
-.finding[data-sev="Alto"] { border-left-color: #ea580c; }
-.finding[data-sev="Medio"] { border-left-color: #d97706; }
+.finding[data-sev="Alto"] { border-left-color: var(--sev-alta); }
+.finding[data-sev="Medio"] { border-left-color: var(--sev-media); }
 .finding[data-sev="Bajo"] { border-left-color: var(--success); }
 
 .finding-head {
@@ -1567,6 +1583,68 @@ html[data-theme="dark"] #theme-toggle .icon-moon { display: block; }
 .toast.is-leaving { animation: toast-out 180ms ease-in forwards; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes toast-out { to { opacity: 0; transform: translateX(18px); } }
+
+/* Superficies y estados específicos del tema oscuro. */
+@media screen {
+  html[data-theme="dark"] :is(.topbar, .sidebar, .footer) { border-color: var(--line); }
+  html[data-theme="dark"] .sidebar-brand .brand-logo {
+    width: 148px;
+    height: 39px;
+    box-shadow: 0 0 0 1px var(--line-strong);
+  }
+  html[data-theme="dark"] :is(.tab.is-active, .badge-info, .pill-cyan, .context-banner) {
+    color: var(--on-primary-soft);
+  }
+  html[data-theme="dark"] .tab.is-active .icon { color: var(--primary); }
+  html[data-theme="dark"] #nav-findings { color: var(--on-tertiary-soft); }
+  html[data-theme="dark"] .badge-danger { color: var(--on-danger-soft); }
+  html[data-theme="dark"] .badge-success { color: var(--on-success-soft); }
+  html[data-theme="dark"] .badge-warning { color: var(--on-warning-soft); }
+  html[data-theme="dark"] .btn-danger { color: var(--on-primary); }
+  html[data-theme="dark"] .btn .spinner {
+    border-color: color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+  }
+  html[data-theme="dark"] :is(.input, .select, .textarea):where(:not([readonly], :disabled, .is-invalid)) {
+    background-color: var(--bg);
+  }
+  html[data-theme="dark"] :is(.input, .textarea)::placeholder { color: var(--muted); opacity: 1; }
+  html[data-theme="dark"] .topbar .audit-picker .select { background-color: transparent; }
+  html[data-theme="dark"] .select option { background-color: var(--surface); color: var(--text); }
+  html[data-theme="dark"] .sidebar-backdrop,
+  html[data-theme="dark"] .modal::backdrop { background-color: rgb(3 8 15 / 68%); }
+  html[data-theme="dark"] :is(.modal-head, .modal-foot) { background-color: var(--surface-2); }
+  html[data-theme="dark"] .kpi { padding: clamp(13px, 1.65vw, 24px); gap: 6px; }
+  html[data-theme="dark"] .kpi-value:not(.danger, .success) { color: var(--text); }
+  html[data-theme="dark"] :is(.kpi-value, .donut span) { font-size: 24px; font-weight: 600; }
+  html[data-theme="dark"] .track { height: 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
+  html[data-theme="dark"] .track .track-fill { border-radius: inherit; background: var(--primary); }
+  html[data-theme="dark"] .track-target { top: -1px; height: calc(100% + 2px); background: var(--tertiary); }
+  html[data-theme="dark"] :is(.progress, .cap-bar) { background: var(--surface-2); }
+  html[data-theme="dark"] :is(.progress-fill, .cap-bar span) { background: var(--primary); }
+  html[data-theme="dark"] :is(.table th, .report-doc th) { background: var(--surface-2); color: var(--muted); }
+  html[data-theme="dark"] .matrix-table tr:is(.is-selected, .is-selected:hover) { color: var(--text); }
+  html[data-theme="dark"] .matrix-table .is-selected td:first-child { box-shadow: inset 3px 0 var(--primary); }
+  html[data-theme="dark"] .finding.is-open .finding-head { background: var(--surface-2); }
+  html[data-theme="dark"] .report-doc header { border-bottom-color: var(--line-strong); }
+  html[data-theme="dark"] .report-doc .stat-strip div { background: var(--surface-2); }
+  html[data-theme="dark"] .report-doc .conclusion { border-left-color: var(--primary); }
+
+  html[data-theme="dark"] .fase-planificacion { --fase-color: #a5b4fc; }
+  html[data-theme="dark"] .fase-ejecucion { --fase-color: var(--primary); }
+  html[data-theme="dark"] .fase-informe { --fase-color: var(--warning); }
+  html[data-theme="dark"] .fase-seguimiento { --fase-color: var(--success); }
+  html[data-theme="dark"] :is(.phase-dot, .cal-chip, .timeline-bar) {
+    background: var(--fase-color, var(--primary));
+    color: var(--on-primary);
+  }
+  html[data-theme="dark"] :is(.cal-cell.is-holiday, .cal-cell.is-break) {
+    border-color: color-mix(in srgb, var(--tertiary) 45%, var(--line));
+  }
+  html[data-theme="dark"] :is(.cal-holiday-tag, .cal-cell:is(.is-holiday, .is-break) .cal-day) {
+    color: var(--on-tertiary-soft);
+  }
+}
 
 /* -------------------------------- Responsive ------------------------------ */
 @media (max-width: 1180px) {

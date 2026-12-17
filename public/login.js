@@ -2,12 +2,6 @@
 
 (() => {
   const conexion = window.conexionCOBIT;
-  // Respeta el tema elegido en la aplicación principal.
-  try {
-    const guardado = localStorage.getItem('cobit-theme');
-    const preferido = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    document.documentElement.dataset.theme = guardado === 'dark' || (!guardado && preferido === 'dark') ? 'dark' : 'light';
-  } catch (_) { /* sin preferencia visual */ }
 
   const form = document.getElementById('login-form');
   const identificador = document.getElementById('login-identificador');

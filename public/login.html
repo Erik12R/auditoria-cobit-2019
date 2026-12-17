@@ -10,7 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;600;700&family=Commissioner:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <script src="tema.js"></script>
+  <link rel="stylesheet" href="styles.css?v=modo-oscuro">
   <style>
     .login-body {
       min-height: 100vh;
@@ -64,9 +65,23 @@
       display: flex; gap: 7px; justify-content: center; align-items: center;
       margin-top: 24px; color: var(--muted); font-size: 12px;
     }
+    html[data-theme="dark"] .login-intro {
+      background: var(--surface-2);
+      color: var(--text);
+      border-right: 1px solid var(--line);
+    }
+    html[data-theme="dark"] .login-intro > span { color: var(--muted); }
+    html[data-theme="dark"] .login-intro .brand-logo {
+      max-width: 190px;
+      max-height: 51px;
+      box-shadow: 0 0 0 1px var(--line-strong);
+    }
+    html[data-theme="dark"] .login-art { opacity: 0.55; }
+    html[data-theme="dark"] .login-error { color: var(--on-danger-soft); }
     @media (max-width: 720px) {
       .login-card { grid-template-columns: minmax(0, 1fr); max-width: 440px; }
       .login-intro { padding: 24px; }
+      html[data-theme="dark"] .login-intro { border-right: 0; border-bottom: 1px solid var(--line); }
       .login-intro .brand-logo { width: 160px; height: 44px; }
       .login-intro p { margin: 22px 0 0; font-size: 22px; }
       .login-intro > span { display: none; }
@@ -142,6 +157,6 @@
   </main>
 
   <script src="conexion.js?v=correo"></script>
-  <script src="login.js?v=correo"></script>
+  <script src="login.js?v=modo-oscuro"></script>
 </body>
 </html>
