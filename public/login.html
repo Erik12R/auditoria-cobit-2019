@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;600;700&family=Commissioner:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
   <script src="tema.js"></script>
-  <link rel="stylesheet" href="styles.css?v=logo-panel">
+  <link rel="stylesheet" href="styles.css?v=componentes">
   <style>
     .login-body {
       min-height: 100vh;
@@ -24,8 +24,8 @@
       display: grid;
       grid-template-columns: 44% 1fr;
       width: min(868px, 100%);
-      border: 1px solid var(--line);
-      background: var(--surface);
+      border: 1px solid var(--panel-edge, var(--line));
+      background: var(--panel-fill, var(--surface));
       border-radius: var(--radius-lg);
       overflow: hidden;
       box-shadow: var(--shadow-lg);
@@ -34,7 +34,7 @@
       position: relative;
       isolation: isolate;
       overflow: hidden;
-      background: #0f2942;
+      background: linear-gradient(155deg, #144879, #0f2942 75%);
       color: #fff;
       padding: 40px 36px 260px;
     }
@@ -66,7 +66,7 @@
       margin-top: 24px; color: var(--muted); font-size: 12px;
     }
     html[data-theme="dark"] .login-intro {
-      background: var(--surface-2);
+      background: linear-gradient(145deg, var(--surface-3), var(--bg));
       color: var(--text);
       border-right: 1px solid var(--line);
     }
