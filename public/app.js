@@ -6,6 +6,9 @@
 
 (() => {
   const API = '/api';
+  const esVistaPublica = window.location.hostname.endsWith('.github.io')
+    || new URLSearchParams(window.location.search).get('vista') === 'publica';
+  let datosPublicos;
   const { TIPOS, VERSION, finMinimo, plazo, errorObjetivos, errorRuc, textoContrato } = window.alcanceCOBIT;
   const { feriado, celebracion, descansosDelAnio, celebracionesDelAnio,
     esFinDeSemana, errorFecha, siguienteDiaHabil, diaHabilAnterior } = window.calendarioEC;
@@ -221,6 +224,12 @@
 
   /* --------------------------------- API ---------------------------------- */
   async function apiFetch(path, options = {}) {
+    if (esVistaPublica) {
+      if ((options.method || 'GET') === 'GET' && datosPublicos?.has(path)) {
+        return datosPublicos.get(path);
+      }
+      throw new Error('Esta operación requiere la aplicación conectada a su servidor.');
+    }
     const headers = { Accept: 'application/json', ...(options.headers || {}) };
     if (state.audit) {
       headers['X-Auditor-Nombre'] = state.audit.auditor_lider || '';
@@ -854,7 +863,9 @@
     const h = e?.hallazgo;
     const meta = e?.nivel_objetivo ?? o.nivel_objetivo_defecto;
     let action;
-    if (!state.audit) {
+    if (esVistaPublica) {
+      action = '<span class="muted">Evaluación de demostración</span>';
+    } else if (!state.audit) {
       action = '<button type="button" class="btn btn-primary" data-action="new-audit">Crear auditoría</button>';
     } else if (state.audit.estado === 'Cerrada') {
       action = '<span class="muted">Auditoría cerrada · Solo lectura</span>';
@@ -1428,7 +1439,9 @@
     state.reportData = null;
     const host = $('#report-output');
     if (!host) return;
-    host.innerHTML = '<div class="empty-inline"><p>Seleccione un tipo de informe para generarlo con los datos actuales de la base de datos.</p></div>';
+    const descripcion = esVistaPublica ? 'Seleccione un informe de la auditoría de demostración.'
+      : 'Seleccione un tipo de informe para generarlo con los datos actuales de la base de datos.';
+    host.innerHTML = `<div class="empty-inline"><p>${esc(descripcion)}</p></div>`;
     const btn = $('#btn-print');
     if (btn) btn.disabled = true;
     const excelBtn = $('#btn-export-excel');
@@ -3114,16 +3127,23 @@
 
     bindEvents();
 
-    await cargarSesion();
+    if (esVistaPublica) {
+      document.documentElement.classList.add('vista-publica');
+      $('#nota-vista-publica').hidden = false;
+      $('#session-role').textContent = 'Acceso público';
+    } else {
+      await cargarSesion();
 
-    try {
-      const health = await apiFetch('/health');
-      setApiStatus(Boolean(health.ok), health.ok ? 'conectada' : 'sin conexión');
-    } catch (_) {
-      setApiStatus(false, 'sin conexión');
+      try {
+        const health = await apiFetch('/health');
+        setApiStatus(Boolean(health.ok), health.ok ? 'conectada' : 'sin conexión');
+      } catch (_) {
+        setApiStatus(false, 'sin conexión');
+      }
     }
 
     try {
+      if (esVistaPublica) datosPublicos = await cargarVistaPublica();
       await Promise.all([loadCatalogs(), loadAudits()]);
     } catch (error) {
       toast('error', 'No se pudo iniciar la aplicación', error.message);

@@ -237,6 +237,10 @@ npm run usuario -- jperez ClaveSegura2026 "Juan Pérez" Auditor
 
 Las sesiones duran 8 horas, se guardan en la tabla `sesion` (solo el hash del token) y se eliminan al cerrar sesión. Sin sesión, la API responde `401 NO_AUTENTICADO` y las páginas redirigen al login.
 
+## GitHub Pages
+
+El [enlace público del proyecto](https://erik12r.github.io/auditoria-cobit-2019/) abre la interfaz para consultar un caso de demostración. Incluye el panel, el cronograma, la matriz COBIT, los hallazgos y los informes. Para publicar este acceso desde la configuración de GitHub, usa **Settings → Pages → Deploy from a branch** con **main** y **/(root)**.
+
 ## Publicar desde GitHub
 
 El archivo `render.yaml` despliega Express como un servicio web de Render conectado a una base PostgreSQL administrada. El enlace público de Render abre el inicio de sesión y sirve la interfaz y la API desde el mismo dominio.
