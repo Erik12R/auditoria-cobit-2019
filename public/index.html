@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;600;700&family=Commissioner:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="icon" type="image/jpeg" href="logo.jpeg">
   <script src="tema.js"></script>
-  <link rel="stylesheet" href="styles.css?v=componentes">
+  <link rel="stylesheet" href="styles.css?v=controles">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -344,7 +344,7 @@
             </div>
             <footer class="matrix-footer">
               <span id="matrix-count" role="status"></span>
-              <div class="page-controls">
+              <div class="page-controls control-group" role="group" aria-label="Paginación de objetivos">
                 <button class="btn-icon" type="button" id="matrix-prev" aria-label="Página anterior"><svg class="icon" aria-hidden="true"><use href="#i-prev"></use></svg></button>
                 <span class="mono" id="matrix-page"></span>
                 <button class="btn-icon" type="button" id="matrix-next" aria-label="Página siguiente"><svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg></button>
@@ -441,9 +441,11 @@
           </header>
           <div class="cal-nav" id="cal-nav" hidden>
             <h4 id="cal-title" aria-live="polite"></h4>
-            <button type="button" class="btn-icon" id="cal-prev" aria-label="Mes anterior"><svg class="icon" aria-hidden="true"><use href="#i-prev"></use></svg></button>
-            <button type="button" class="btn btn-ghost" id="cal-today">Hoy</button>
-            <button type="button" class="btn-icon" id="cal-next" aria-label="Mes siguiente"><svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg></button>
+            <div class="control-group" role="group" aria-label="Navegación del calendario">
+              <button type="button" class="btn-icon" id="cal-prev" aria-label="Mes anterior"><svg class="icon" aria-hidden="true"><use href="#i-prev"></use></svg></button>
+              <button type="button" class="btn btn-ghost" id="cal-today">Hoy</button>
+              <button type="button" class="btn-icon" id="cal-next" aria-label="Mes siguiente"><svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg></button>
+            </div>
           </div>
           <div id="schedule-calendar" class="calendar"></div>
           <details class="cal-annual">
@@ -1219,6 +1221,6 @@
   <script src="empresas.js" defer></script>
   <script src="conexion.js?v=supabase" defer></script>
   <script src="informes-excel.js" defer></script>
-  <script src="app.js?v=logo-panel" defer></script>
+  <script src="app.js?v=controles" defer></script>
 </body>
 </html>

@@ -1018,7 +1018,7 @@
             <div class="finding-badges">
               ${sevBadge(h.severidad, h.estado)}
               <span class="badge ${late ? 'badge-danger' : 'badge-info'}">${late ? 'Plan vencido' : 'Plan ' + esc(plan?.estado || '—')}</span>
-              ${icon('arrow', 'icon finding-chevron')}
+              ${icon('next', 'icon finding-chevron')}
             </div>
           </button>
           <div class="finding-body">

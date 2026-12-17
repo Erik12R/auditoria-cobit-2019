@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;600;700&family=Commissioner:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
   <script src="tema.js"></script>
-  <link rel="stylesheet" href="styles.css?v=componentes">
+  <link rel="stylesheet" href="styles.css?v=controles">
   <style>
     .login-body {
       min-height: 100vh;
@@ -51,10 +51,11 @@
     .password-wrap .input { padding-right: 86px; }
     .toggle-password {
       position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
-      border: 0; background: transparent; color: var(--secondary);
-      font-size: 13px; font-weight: 600; padding: 7px 10px; border-radius: var(--radius);
+      border: 1px solid var(--control-edge, var(--line-strong));
+      background: var(--control-fill, var(--surface-2)); color: var(--secondary);
+      font-size: 13px; font-weight: 600; padding: 6px 9px; border-radius: var(--radius);
     }
-    .toggle-password:hover { background: var(--surface-2); }
+    .toggle-password:hover { border-color: var(--secondary); background: var(--surface-2); }
     .login-error {
       margin: 0 0 16px; padding: 10px 12px;
       background: var(--danger-soft); color: var(--danger);
