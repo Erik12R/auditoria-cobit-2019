@@ -10,3 +10,10 @@ uploads/
 
 # Credenciales locales del servidor publicado por Tailscale
 .publicacion/
+
+# Variables de entorno privadas
+.env.*
+!.env.example
+!.env.supabase.example
+!.env.supabase-postgres.example
+supabase/.temp/

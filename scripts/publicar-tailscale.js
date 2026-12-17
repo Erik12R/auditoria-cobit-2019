@@ -7,6 +7,7 @@ const { createServer } = require('node:net');
 const { randomBytes } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esSupabase } = require('../lib/postgres');
 const { setTimeout: esperar } = require('node:timers/promises');
 
 const raiz = path.resolve(__dirname, '..');
@@ -28,24 +29,31 @@ function prepararEntorno() {
   if (!process.env.DATABASE_URL) throw new Error('Falta la conexión PostgreSQL en el archivo .env del proyecto.');
   const db = new URL(process.env.DATABASE_URL);
   if (!['postgres:', 'postgresql:'].includes(db.protocol)) throw new Error('DATABASE_URL debe apuntar a PostgreSQL.');
-  const nombre = 'auditoria_cobit_publica';
-  if (decodeURIComponent(db.pathname) === '/' + nombre) {
-    throw new Error('La conexión de origen debe apuntar a la base habitual del proyecto.');
+  const supabase = esSupabase(db.href);
+  if (!supabase) {
+    const nombre = 'auditoria_cobit_publica';
+    if (decodeURIComponent(db.pathname) === '/' + nombre) {
+      throw new Error('La conexión de origen debe apuntar a la base habitual del proyecto.');
+    }
+    db.pathname = '/' + nombre;
   }
-  db.pathname = '/' + nombre;
 
   fs.mkdirSync(carpetaPrivada, { recursive: true, mode: 0o700 });
-  try {
-    fs.writeFileSync(archivoPrivado, randomBytes(24).toString('base64url') + '\n', { flag: 'wx', mode: 0o600 });
-  } catch (error) {
-    if (error.code !== 'EEXIST') throw error;
+  let password = supabase ? process.env.ADMIN_PASSWORD : '';
+  if (!password) {
+    try {
+      fs.writeFileSync(archivoPrivado, randomBytes(24).toString('base64url') + '\n', { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+    password = fs.readFileSync(archivoPrivado, 'utf8').trim();
   }
 
   return {
     ...process.env,
     DATABASE_URL: db.href,
-    ADMIN_USER: 'admin',
-    ADMIN_PASSWORD: fs.readFileSync(archivoPrivado, 'utf8').trim(),
+    ADMIN_USER: supabase ? (process.env.ADMIN_USER || 'admin').trim().toLowerCase() : 'admin',
+    ADMIN_PASSWORD: password,
     HOST: '127.0.0.1',
     PORT: '3100',
     TZ: 'America/Guayaquil',
@@ -146,8 +154,9 @@ async function iniciar() {
     const url = basePublica + '/login.html';
     fs.writeFileSync(path.join(raiz, 'publicacion.json'), JSON.stringify({ url }, null, 2) + '\n');
     console.log('\nEnlace verificado   ' + url);
-    console.log('Usuario inicial   admin');
-    console.log('Contraseña inicial guardada en   ' + archivoPrivado);
+    const usaClaveConfigurada = esSupabase(entorno.DATABASE_URL) && Boolean(process.env.ADMIN_PASSWORD);
+    console.log('Usuario inicial   ' + entorno.ADMIN_USER);
+    console.log('Contraseña inicial configurada en   ' + (usaClaveConfigurada ? '.env' : archivoPrivado));
     console.log('Para conectar GitHub Pages, confirma y sube el cambio de publicacion.json desde GitHub Desktop.');
     console.log('Mantén esta terminal abierta mientras quieras recibir conexiones.');
     await Promise.race([servidor.terminado, embudo.terminado]);

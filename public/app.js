@@ -5,7 +5,7 @@
 'use strict';
 
 (() => {
-  const API = '/api';
+  const conexion = window.conexionCOBIT;
   const { TIPOS, VERSION, finMinimo, plazo, errorObjetivos, errorRuc, textoContrato } = window.alcanceCOBIT;
   const { feriado, celebracion, descansosDelAnio, celebracionesDelAnio,
     esFinDeSemana, errorFecha, siguienteDiaHabil, diaHabilAnterior } = window.calendarioEC;
@@ -233,7 +233,7 @@
     }
     let response;
     try {
-      response = await fetch(`${API}${path}`, config);
+      response = await conexion.solicitar('/api' + path, config);
     } catch (_) {
       const err = new Error('No fue posible conectar con la API. Verifique que el servidor y PostgreSQL estén activos.');
       err.offline = true;
@@ -242,7 +242,8 @@
     let data = null;
     try { data = await response.json(); } catch (_) { data = null; }
     if (response.status === 401) {
-      window.location.replace('/login.html');
+      conexion.cerrarSesion();
+      window.location.replace(conexion.login);
       const err = new Error('La sesión expiró. Inicie sesión nuevamente.');
       err.status = 401;
       err.code = 'NO_AUTENTICADO';
@@ -2852,7 +2853,8 @@
       logoutBtn.addEventListener('click', async () => {
         logoutBtn.disabled = true;
         try { await apiFetch('/auth/logout', { method: 'POST' }); } catch (_) { /* sesión ya cerrada */ }
-        window.location.replace('/login.html');
+        conexion.cerrarSesion();
+        window.location.replace(conexion.login);
       });
     }
 
@@ -2886,7 +2888,29 @@
       });
     });
 
-    document.addEventListener('click', (event) => {
+    document.addEventListener('click', async (event) => {
+      const adjunto = conexion.publica && event.target.closest('a[href^="/uploads/"]');
+      if (adjunto) {
+        event.preventDefault();
+        try {
+          const respuesta = await conexion.solicitar(adjunto.getAttribute('href'));
+          if (respuesta.status === 401 || respuesta.redirected) {
+            conexion.cerrarSesion();
+            window.location.replace(conexion.login);
+            return;
+          }
+          if (!respuesta.ok) throw new Error('El archivo no está disponible.');
+          const url = URL.createObjectURL(await respuesta.blob());
+          const descarga = document.createElement('a');
+          descarga.href = url;
+          descarga.download = adjunto.textContent.trim() || 'evidencia';
+          descarga.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (_) {
+          toast('error', 'No se pudo descargar la evidencia', 'Verifique la conexión e intente de nuevo.');
+        }
+        return;
+      }
       const target = event.target.closest('button, [data-view-link]');
       if (!target) return;
 

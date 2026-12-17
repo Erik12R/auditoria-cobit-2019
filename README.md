@@ -237,13 +237,34 @@ npm run usuario -- jperez ClaveSegura2026 "Juan Pérez" Auditor
 
 Las sesiones duran 8 horas, se guardan en la tabla `sesion` (solo el hash del token) y se eliminan al cerrar sesión. Sin sesión, la API responde `401 NO_AUTENTICADO` y las páginas redirigen al login.
 
+## GitHub Pages con la API de Supabase
+
+En esta modalidad la web usa la URL y una clave pública de Supabase. La función `cobit` ejecuta la API de auditoría y usa la conexión a PostgreSQL que Supabase le proporciona. El inicio de sesión conserva las cuentas de la aplicación. [Claves de Supabase](https://supabase.com/docs/guides/getting-started/api-keys) · [Variables de las Edge Functions](https://supabase.com/docs/guides/functions/secrets)
+
+1. En el **SQL Editor** del proyecto nuevo, ejecuta [supabase.sql](supabase.sql) y luego [supabase-acceso.sql](supabase-acceso.sql). Si ya instalaste el esquema de auditoría, ejecuta únicamente el segundo archivo.
+2. Para conservar las cuentas, inicia la base actual y ejecuta `npm run exportar:usuarios` desde el proyecto. Abre `.publicacion/usuarios-supabase.sql` y ejecútalo en el **SQL Editor** de Supabase. El archivo contiene hashes privados y queda excluido de Git. La importación conserva las cuentas ya creadas en el destino. Las auditorías y sus evidencias requieren una migración de datos aparte.
+3. Completa `SUPABASE_URL` en el `.env` privado con la **Project URL** de **Connect**. Copia la clave **anon** en `SUPABASE_ANON_KEY` o la **Publishable key** en `SUPABASE_PUBLISHABLE_KEY`. Deja vacía la otra variable y ejecuta `npm run configurar:supabase`.
+4. Con la [CLI de Supabase](https://supabase.com/docs/guides/functions/deploy), ejecuta `npx supabase login`, `npx supabase link --project-ref TU_REFERENCIA` y `npx supabase functions deploy cobit --use-api`. La referencia es la parte de la URL que precede a `.supabase.co`.
+5. En GitHub Desktop confirma los cambios del proyecto, incluido `supabase-publicacion.json`, y pulsa **Push origin**. Abre [la aplicación](https://erik12r.github.io/auditoria-cobit-2019/) e inicia sesión con la cuenta importada. Si la cuenta todavía usa la contraseña de fábrica publicada en este repositorio, establece primero una contraseña privada en la base de origen antes de exportarla. La API pública rechaza esa contraseña de fábrica.
+
+GitHub Pages publica la URL y la clave pública desde `supabase-publicacion.json`. La contraseña de PostgreSQL y las claves `service_role` o `sb_secret_` se mantienen privadas. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+
+## Express con conexión directa a PostgreSQL de Supabase
+
+1. En Supabase abre **SQL Editor → New query**, pega el contenido completo de [supabase.sql](supabase.sql) y pulsa **Run**. Usa un proyecto nuevo para la aplicación. El archivo crea tablas, validaciones, catálogo COBIT y almacenamiento de evidencias en una transacción sin borrar registros.
+2. En **Connect → Session pooler**, copia la cadena PostgreSQL del proyecto con el puerto 5432. Reemplaza `[YOUR-PASSWORD]` por tu contraseña de PostgreSQL. Si incluye caracteres reservados como `@` o `#`, codifica solo la contraseña para la URL. Añade `sslmode=require` a la cadena.
+3. Actualiza `DATABASE_URL` en tu `.env` privado siguiendo el [ejemplo de conexión directa](.env.supabase-postgres.example). Activa `EVIDENCIAS_EN_POSTGRES=true` y establece `ADMIN_PASSWORD` antes del primer inicio. Express conserva su propio inicio de sesión y usa la conexión PostgreSQL desde el servidor.
+4. Para verificar el esquema ejecuta `npm run preparar-base`. Después inicia con `npm start` para uso local o con `npm run publicar:tailscale` para el enlace público de GitHub Pages. En Supabase, ese comando usa la base configurada en `DATABASE_URL`.
+
+El esquema nuevo empieza sin auditorías anteriores. Cambiar `DATABASE_URL` conecta la aplicación a otra base y requiere una migración aparte si deseas trasladar los registros existentes. [Conexiones a PostgreSQL de Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
 ## Usar la aplicación desde GitHub Pages con Tailscale
 
 El [enlace del proyecto](https://erik12r.github.io/auditoria-cobit-2019/) lleva al inicio de sesión HTTPS de la aplicación. GitHub Pages sirve la entrada. Node.js y PostgreSQL se ejecutan en la computadora anfitriona.
 
 1. Conecta Tailscale e inicia PostgreSQL en la computadora que aloja el proyecto. Ejecuta `npm run publicar:tailscale` desde la carpeta del proyecto. Si Tailscale muestra una autorización para habilitar Funnel, complétala con tu cuenta.
 2. Cuando el comando verifique el acceso HTTPS, actualizará `publicacion.json` con el enlace. En **GitHub Desktop**, confirma el cambio y pulsa **Push origin**. En **Settings → Pages**, la fuente debe ser **main** y **/(root)**.
-3. Abre el enlace de GitHub Pages para probar el inicio de sesión. El comando crea la base independiente `auditoria_cobit_publica` y genera una contraseña para `admin` en `.publicacion/admin-password`. Para invitar a otras personas, crea cuentas de auditor en esa base.
+3. Abre el enlace de GitHub Pages para probar el inicio de sesión. Con PostgreSQL local, el comando prepara la base independiente `auditoria_cobit_publica`. Con Supabase, usa el proyecto indicado en `.env`. El comando informa dónde se encuentra la contraseña inicial. Para invitar a otras personas, crea cuentas de auditor en esa base.
 
 La computadora y el comando deben seguir activos mientras la aplicación esté disponible para los invitados. Con **Ctrl+C** termina el servidor y la publicación de Funnel. [Documentación de Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel)
 

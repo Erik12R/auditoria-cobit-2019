@@ -1,0 +1,4 @@
+project_id = "auditoria-cobit-2019"
+
+[functions.cobit]
+verify_jwt = false

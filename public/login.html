@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'; connect-src 'self' https://*.supabase.co">
   <meta name="description" content="Inicio de sesión para la aplicación de auditoría de TI basada en COBIT 2019.">
   <title>Iniciar sesión · Auditoría TI COBIT 2019</title>
   <link rel="icon" type="image/jpeg" href="logo.jpeg">
@@ -110,7 +111,7 @@
       <h1 id="login-title">Iniciar sesión</h1>
       <p class="login-lead">Ingrese sus datos para acceder a las auditorías.</p>
 
-      <form id="login-form" novalidate>
+      <form id="login-form" method="post" novalidate>
         <div class="field">
           <label for="login-usuario">Usuario</label>
           <input id="login-usuario" name="usuario" class="input" type="text"
@@ -140,6 +141,7 @@
     </div>
   </main>
 
-  <script src="login.js"></script>
+  <script src="conexion.js"></script>
+  <script src="login.js?v=supabase"></script>
 </body>
 </html>

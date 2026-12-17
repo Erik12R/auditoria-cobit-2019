@@ -1,0 +1,6 @@
+{
+  "nodeModulesDir": "auto",
+  "imports": {
+    "express": "npm:express@4.22.3"
+  }
+}

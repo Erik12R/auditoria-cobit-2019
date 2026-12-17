@@ -16,6 +16,7 @@ require('dotenv').config({ quiet: true });
 const fs = require('node:fs');
 const path = require('node:path');
 const { Client } = require('pg');
+const { esSupabase } = require('../lib/postgres');
 
 function fail(message) {
   console.error(`\n[ERROR] ${message}\n`);
@@ -33,7 +34,7 @@ function mensajeAmigable(error) {
     return 'La base de datos indicada no existe y no se pudo crear.';
   }
   if (error.code === '42501' || /permission denied/i.test(error.message)) {
-    return 'El usuario de PostgreSQL no tiene permisos para crear la base de datos.';
+    return 'El usuario de PostgreSQL no tiene permisos suficientes para preparar la base de datos.';
   }
   if (error.code === 'ENOTFOUND') {
     return 'No se encontró el servidor PostgreSQL indicado en DATABASE_URL.';
@@ -57,10 +58,11 @@ async function main() {
     fail('DATABASE_URL no tiene un formato válido. Ejemplo: postgres://postgres:CLAVE@localhost:5432/auditoria_cobit');
   }
 
+  const supabase = esSupabase(url);
   const dbName = decodeURIComponent(parsed.pathname.replace(/^\/+/, '')) || 'auditoria_cobit';
 
   // Los proveedores administrados ya entregan una base creada.
-  if (!process.argv.includes('--existente')) {
+  if (!supabase && !process.argv.includes('--existente')) {
     // 1) Crear la base de datos si no existe, conectando a la base de mantenimiento.
     const adminUrl = new URL(url);
     adminUrl.pathname = '/postgres';
@@ -86,7 +88,12 @@ async function main() {
     await client.connect();
     // Serializa la inicialización con otros procesos que arranquen a la vez.
     await client.query('SELECT pg_advisory_lock(20190001)');
-    const exists = await client.query("SELECT to_regclass('public.auditoria') AS tabla");
+    const exists = await client.query(
+      "SELECT to_regclass('public.auditoria') AS tabla, to_regclass('public.evidencia_adjunto') AS adjuntos"
+    );
+    if (supabase && (!exists.rows[0].tabla || !exists.rows[0].adjuntos)) {
+      throw new Error('Ejecute supabase.sql en el SQL Editor del proyecto Supabase.');
+    }
     if (!exists.rows[0].tabla) {
       console.log('Creando tablas, reglas y catálogo COBIT...');
       const sql = fs.readFileSync(path.join(__dirname, '..', 'database.sql'), 'utf8');

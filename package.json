@@ -2,6 +2,7 @@
   "name": "auditoria-cobit-2019",
   "version": "1.0.0",
   "description": "Aplicación web de gestión y registro de auditorías de TI basadas en COBIT 2019",
+  "type": "commonjs",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -9,7 +10,9 @@
     "preparar-base": "node scripts/preparar-base.js",
     "usuario": "node scripts/crear-usuario.js",
     "test": "node --test test/api.test.js",
-    "publicar:tailscale": "node scripts/publicar-tailscale.js"
+    "publicar:tailscale": "node scripts/publicar-tailscale.js",
+    "configurar:supabase": "node scripts/configurar-supabase.js",
+    "exportar:usuarios": "node scripts/exportar-usuarios.js"
   },
   "keywords": [
     "cobit",

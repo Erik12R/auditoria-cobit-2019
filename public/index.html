@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'self'; connect-src 'self' https://*.supabase.co">
   <meta name="description" content="Gestión y registro de auditorías de TI basadas en COBIT 2019: evaluaciones de capacidad, hallazgos, planes de acción, cronograma e informes ejecutivo y técnico.">
   <title>Auditoría TI · COBIT 2019</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1197,6 +1198,7 @@
   <script src="alcance.js" defer></script>
   <script src="eliminados.js" defer></script>
   <script src="empresas.js" defer></script>
-  <script src="app.js?v=cedula-local" defer></script>
+  <script src="conexion.js" defer></script>
+  <script src="app.js?v=supabase" defer></script>
 </body>
 </html>

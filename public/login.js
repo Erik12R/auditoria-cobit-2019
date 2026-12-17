@@ -1,6 +1,7 @@
 'use strict';
 
 (() => {
+  const conexion = window.conexionCOBIT;
   // Respeta el tema elegido en la aplicación principal.
   try {
     const guardado = localStorage.getItem('cobit-theme');
@@ -16,9 +17,9 @@
   const toggle = document.getElementById('toggle-password');
 
   // Si ya existe una sesión activa, se entra directamente a la aplicación.
-  fetch('/api/auth/sesion', { headers: { Accept: 'application/json' } })
+  conexion.solicitar('/api/auth/sesion', { headers: { Accept: 'application/json' } })
     .then((respuesta) => {
-      if (respuesta.ok) window.location.replace('/');
+      if (respuesta.ok) window.location.replace(conexion.inicio);
     })
     .catch(() => { /* el formulario seguirá disponible */ });
 
@@ -66,7 +67,7 @@
     boton.disabled = true;
     boton.textContent = 'Verificando…';
     try {
-      const respuesta = await fetch('/api/auth/login', {
+      const respuesta = await conexion.solicitar('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ usuario: nombreUsuario, password: clave }),
@@ -80,9 +81,12 @@
         mostrarError(datos?.error || 'No fue posible iniciar sesión.');
         return;
       }
-      window.location.replace('/');
-    } catch (_) {
-      mostrarError('No se pudo conectar con el servidor. Verifique que la aplicación esté activa.');
+      conexion.guardarSesion(datos?.token);
+      window.location.replace(conexion.inicio);
+    } catch (error) {
+      mostrarError(conexion.publica
+        ? error.message
+        : 'No se pudo conectar con el servidor. Verifique que la aplicación esté activa.');
     } finally {
       boton.disabled = false;
       boton.textContent = 'Iniciar sesión';

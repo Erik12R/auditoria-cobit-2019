@@ -4,7 +4,8 @@
  * ========================================================================== */
 'use strict';
 
-require('dotenv').config({ quiet: true });
+const ES_EDGE_SUPABASE = process.env.COBIT_SUPABASE_EDGE === 'true';
+if (!ES_EDGE_SUPABASE) require('dotenv').config({ quiet: true });
 
 const express = require('express');
 const path = require('path');
@@ -12,6 +13,7 @@ const os = require('node:os');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { Pool, types } = require('pg');
+const { esSupabase } = require('./lib/postgres');
 const { feriado, errorFecha, siguienteDiaHabil } = require('./public/calendario');
 const { TIPOS, TODOS, VERSION, finMinimo, plazo, errorObjetivos, errorRuc, textoContrato } = require('./public/alcance');
 const { EMPRESAS, TIPOS_EMPRESA, buscarEmpresa } = require('./lib/empresas');
@@ -27,17 +29,20 @@ const PORT = Number(process.env.PORT || 3000);
 // Escucha en todas las interfaces para que otros equipos de la red (o de la
 // VPN de Tailscale) puedan abrir la aplicación, no solo localhost.
 const HOST = String(process.env.HOST || '0.0.0.0').trim() || '0.0.0.0';
-const DATABASE_URL = process.env.DATABASE_URL ||
-  'postgres://postgres:postgres@localhost:5432/auditoria_cobit';
+const DATABASE_URL = ES_EDGE_SUPABASE
+  ? process.env.SUPABASE_DB_URL
+  : process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/auditoria_cobit';
+if (!DATABASE_URL) throw new Error('Falta SUPABASE_DB_URL en la función de Supabase.');
 
+const USA_SUPABASE = ES_EDGE_SUPABASE || esSupabase(DATABASE_URL);
 const ALOJAMIENTO_PUBLICO = process.env.COBIT_PUBLICO === 'true';
-const EVIDENCIAS_EN_POSTGRES = process.env.EVIDENCIAS_EN_POSTGRES === 'true';
+const EVIDENCIAS_EN_POSTGRES = ES_EDGE_SUPABASE || process.env.EVIDENCIAS_EN_POSTGRES === 'true';
 
 // Carpeta donde se guardan los archivos de evidencia subidos desde la interfaz.
 const UPLOADS_DIR = process.env.UPLOADS_DIR
   ? path.resolve(process.env.UPLOADS_DIR)
   : path.join(__dirname, 'uploads');
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+if (!ES_EDGE_SUPABASE) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const MAX_ADJUNTO_BYTES = 5 * 1024 * 1024; // 5 MB por archivo
 const EXTENSIONES_PERMITIDAS = new Set([
@@ -47,7 +52,7 @@ const EXTENSIONES_PERMITIDAS = new Set([
 
 const pool = new Pool({
   connectionString: DATABASE_URL,
-  max: 10,
+  max: ES_EDGE_SUPABASE ? 2 : 10,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 8000,
 });
@@ -143,11 +148,32 @@ function cookieSesion(req, token, maxAgeSegundos = SESION_HORAS * 3600) {
   ].join('; ');
 }
 
+function tokenSesion(req) {
+  if (!ES_EDGE_SUPABASE) return leerCookie(req, SESION_COOKIE);
+  const token = req.get('X-Cobit-Session') || '';
+  return /^[a-f0-9]{64}$/.test(token) ? token : null;
+}
+
 // Prepara la autenticación y actualiza el esquema de auditorías una vez al iniciar.
 let esquemaListo = null;
 function asegurarEsquema() {
   if (!esquemaListo) {
     esquemaListo = (async () => {
+      if (USA_SUPABASE) {
+        const { rows: [esquema] } = await pool.query(
+          "SELECT to_regclass('public.auditoria') AS auditoria, to_regclass('public.evidencia_adjunto') AS adjuntos"
+        );
+        if (!esquema.auditoria || !esquema.adjuntos) {
+          throw new Error('Ejecute supabase.sql en el SQL Editor del proyecto Supabase antes de iniciar.');
+        }
+      }
+      if (ES_EDGE_SUPABASE) {
+        const { rows: [esquema] } = await pool.query(
+          "SELECT to_regclass('public.intento_login') AS intentos"
+        );
+        if (!esquema.intentos) throw new Error('Ejecute supabase-acceso.sql en el SQL Editor.');
+        return;
+      }
       await pool.query(`
         CREATE TABLE IF NOT EXISTS usuario (
           id             BIGSERIAL   PRIMARY KEY,
@@ -181,6 +207,9 @@ function asegurarEsquema() {
       }
       const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM usuario');
       if (rows[0].n === 0) {
+        if (USA_SUPABASE && ADMIN_PASSWORD.trim().length < 16) {
+          throw new Error('Configure ADMIN_PASSWORD con al menos 16 caracteres antes de iniciar la base Supabase.');
+        }
         await pool.query(`
           INSERT INTO usuario (usuario, nombre, password_hash, rol)
           VALUES ($1, $2, $3, 'Administrador')
@@ -195,7 +224,7 @@ function asegurarEsquema() {
 }
 
 async function usuarioDeSesion(req) {
-  const token = leerCookie(req, SESION_COOKIE);
+  const token = tokenSesion(req);
   if (!token) return null;
   const hash = hashToken(token);
   const { rows } = await pool.query(`
@@ -1123,7 +1152,7 @@ function createApp() {
   });
 
   app.get('/api/health', ah(async (req, res) => {
-    if (ALOJAMIENTO_PUBLICO) await asegurarEsquema();
+    if (ALOJAMIENTO_PUBLICO || ES_EDGE_SUPABASE) await asegurarEsquema();
     await pool.query('SELECT 1');
     res.json({ ok: true, servicio: 'auditoria-cobit-2019', fecha: new Date().toISOString() });
   }));
@@ -1144,23 +1173,44 @@ function createApp() {
       'SELECT * FROM usuario WHERE usuario = $1 AND activo = TRUE', [usuario]
     );
     const encontrado = rows[0];
-    if (!encontrado || !verificarPassword(password, encontrado.password_hash)) {
+    if (ES_EDGE_SUPABASE && encontrado) {
+      const { rowCount } = await pool.query(`
+        INSERT INTO intento_login (usuario_id, cantidad, vence_en)
+        VALUES ($1, 1, now() + interval '10 minutes')
+        ON CONFLICT (usuario_id) DO UPDATE SET
+          cantidad = CASE WHEN intento_login.vence_en <= now() THEN 1 ELSE intento_login.cantidad + 1 END,
+          vence_en = CASE WHEN intento_login.vence_en <= now() THEN EXCLUDED.vence_en ELSE intento_login.vence_en END
+        WHERE intento_login.vence_en <= now() OR intento_login.cantidad < 10
+        RETURNING usuario_id
+      `, [encontrado.id]);
+      if (!rowCount) throw new ApiError(429, 'Demasiados intentos. Vuelva a intentar en unos minutos.');
+    }
+    if (!encontrado || (ES_EDGE_SUPABASE && password === 'Admin123!')
+        || !verificarPassword(password, encontrado.password_hash)) {
       throw new ApiError(401, 'Usuario o contraseña incorrectos.',
         { password: 'Verifique el usuario y la contraseña e intente de nuevo.' }, 'CREDENCIALES_INVALIDAS');
     }
 
+    if (ES_EDGE_SUPABASE) {
+      await pool.query('DELETE FROM intento_login WHERE usuario_id = $1', [encontrado.id]);
+    }
     const token = await crearSesion(encontrado.id);
-    res.setHeader('Set-Cookie', cookieSesion(req, token));
-    res.json({ ok: true, usuario: usuarioPublico(encontrado) });
+    res.set('Cache-Control', 'no-store');
+    if (!ES_EDGE_SUPABASE) res.setHeader('Set-Cookie', cookieSesion(req, token));
+    res.json({
+      ok: true,
+      usuario: usuarioPublico(encontrado),
+      ...(ES_EDGE_SUPABASE ? { token } : {}),
+    });
   }));
 
   app.post('/api/auth/logout', ah(async (req, res) => {
-    const token = leerCookie(req, SESION_COOKIE);
+    const token = tokenSesion(req);
     if (token) {
       await asegurarEsquema();
       await pool.query('DELETE FROM sesion WHERE token_hash = $1', [hashToken(token)]);
     }
-    res.setHeader('Set-Cookie', cookieSesion(req, '', 0));
+    if (!ES_EDGE_SUPABASE) res.setHeader('Set-Cookie', cookieSesion(req, '', 0));
     res.json({ ok: true });
   }));
 
@@ -2225,7 +2275,7 @@ function createApp() {
 
   /* ------------------------------ Estáticos ------------------------------ */
   const RECURSOS_PUBLICOS = new Set([
-    '/login', '/login.html', '/login.js', '/styles.css', '/logo.jpeg', '/favicon.ico',
+    '/login', '/login.html', '/conexion.js', '/login.js', '/styles.css', '/logo.jpeg', '/favicon.ico',
   ]);
 
   // Distingue la primera solicitud remota de las pruebas del propio servidor.
@@ -2250,7 +2300,10 @@ function createApp() {
     if (RECURSOS_PUBLICOS.has(req.path)) return next();
     await asegurarEsquema();
     const usuario = await usuarioDeSesion(req);
-    if (!usuario) return res.redirect('/login.html');
+    if (!usuario) {
+      if (ES_EDGE_SUPABASE) throw new ApiError(401, 'Sesión expirada o no iniciada.', {}, 'NO_AUTENTICADO');
+      return res.redirect('/login.html');
+    }
     next();
   }));
 
@@ -2259,7 +2312,10 @@ function createApp() {
       const { rows } = await pool.query(
         'SELECT nombre_original, contenido FROM evidencia_adjunto WHERE archivo = $1', [req.params.archivo]
       );
-      if (!rows.length) return next();
+      if (!rows.length) {
+        if (ES_EDGE_SUPABASE) throw new ApiError(404, 'La evidencia no está disponible.');
+        return next();
+      }
       res.set('Cache-Control', 'private, no-store');
       res.attachment(rows[0].nombre_original);
       res.type('application/octet-stream').send(rows[0].contenido);
