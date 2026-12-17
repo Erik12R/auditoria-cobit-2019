@@ -9,7 +9,7 @@
     "dev": "node --watch server.js",
     "preparar-base": "node scripts/preparar-base.js",
     "usuario": "node scripts/crear-usuario.js",
-    "test": "node --test test/api.test.js",
+    "test": "node --test test/api.test.js test/informes-excel.test.js",
     "publicar:tailscale": "node scripts/publicar-tailscale.js",
     "configurar:supabase": "node scripts/configurar-supabase.js",
     "publicar:supabase": "node scripts/publicar-supabase.js",

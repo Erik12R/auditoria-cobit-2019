@@ -1685,31 +1685,20 @@
   }
 
   function exportReportToExcel() {
-    if (!state.reportData || !state.audit) {
+    const informe = $('#report-output .report-doc');
+    if (!state.reportData || !state.reportType || !state.audit || !informe) {
       toast('warning', 'Sin informe', 'Genere primero un informe para exportarlo.');
       return;
     }
-    const contenido = $('#report-output')?.innerHTML || '';
-    const tipo = state.reportType || 'informe';
-    const doc = `\ufeff<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8">
-      <style>
-        table { border-collapse: collapse; margin: 8px 0; }
-        th, td { border: 1px solid #8aa0b6; padding: 4px 8px; font-family: Arial, sans-serif; font-size: 11pt; vertical-align: top; }
-        th { background: #dceaf8; }
-        h2, h3, h4 { font-family: Arial, sans-serif; }
-        .muted, .report-kicker { color: #5c738c; }
-        .badge { border: 1px solid #8aa0b6; padding: 1px 6px; }
-        .stat-strip { display: none; }
-      </style></head><body>${contenido}</body></html>`;
-    const blob = new Blob([doc], { type: 'application/vnd.ms-excel;charset=utf-8' });
+    const { blob, nombre } = window.informesExcel.exportar(informe, state.reportType, state.audit.codigo);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${tipo}-${state.audit.codigo}.xls`;
+    a.download = nombre;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast('success', 'Exportación generada', 'El archivo Excel se descargó correctamente.');
   }
 
