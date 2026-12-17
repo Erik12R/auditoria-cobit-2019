@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;600;700&family=Commissioner:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="icon" type="image/jpeg" href="logo.jpeg">
   <script src="tema.js"></script>
-  <link rel="stylesheet" href="styles.css?v=modo-oscuro">
+  <link rel="stylesheet" href="styles.css?v=logo-panel">
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -51,7 +51,11 @@
     <aside id="app-sidebar" class="sidebar" aria-label="Navegación principal">
       <div class="sidebar-top">
         <div class="sidebar-brand">
-          <h1><img class="brand-logo" src="logo.jpeg" alt="COBIT 2019" width="831" height="369"></h1>
+          <h1>
+            <button type="button" class="brand-home" data-view-link="panel" aria-label="COBIT 2019, ir al Panel" title="Ir al Panel">
+              <img class="brand-logo" src="logo.jpeg" alt="COBIT 2019" width="831" height="369">
+            </button>
+          </h1>
           <span class="brand-tag">TI</span>
         </div>
 
@@ -1215,6 +1219,6 @@
   <script src="empresas.js" defer></script>
   <script src="conexion.js?v=supabase" defer></script>
   <script src="informes-excel.js" defer></script>
-  <script src="app.js?v=carga-inicial" defer></script>
+  <script src="app.js?v=logo-panel" defer></script>
 </body>
 </html>

@@ -2913,7 +2913,14 @@
       const target = event.target.closest('button, [data-view-link]');
       if (!target) return;
 
-      if (target.dataset.viewLink) { switchView(target.dataset.viewLink); return; }
+      if (target.dataset.viewLink) {
+        switchView(target.dataset.viewLink);
+        if (pantallaEstrecha.matches && sidebar?.contains(target)) {
+          setSidebar(false);
+          sidebarToggle.focus({ preventScroll: true });
+        }
+        return;
+      }
       if (target.dataset.close) { closeModal(target.dataset.close); return; }
 
       const action = target.dataset.action;

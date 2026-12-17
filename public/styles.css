@@ -217,6 +217,13 @@ legend { padding: 0; }
   border-bottom: 1px solid var(--line);
   flex: none;
 }
+.brand-home {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+}
 .brand-logo {
   display: block;
   width: 168px;
@@ -1587,10 +1594,14 @@ html[data-theme="dark"] #theme-toggle .icon-sun { display: block; }
 /* Superficies y estados específicos del tema oscuro. */
 @media screen {
   html[data-theme="dark"] :is(.topbar, .sidebar, .footer) { border-color: var(--line); }
+  html[data-theme="dark"] .brand-logo {
+    /* El fondo claro de la imagen se vuelve neutro al componerla sobre la superficie oscura. */
+    filter: invert(1) hue-rotate(180deg) contrast(1.1);
+    mix-blend-mode: screen;
+  }
   html[data-theme="dark"] .sidebar-brand .brand-logo {
-    width: 148px;
-    height: 39px;
-    box-shadow: 0 0 0 1px var(--line-strong);
+    width: 158px;
+    height: 41px;
   }
   html[data-theme="dark"] :is(.tab.is-active, .badge-info, .pill-cyan, .context-banner) {
     color: var(--on-primary-soft);
